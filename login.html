@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VEXcode VR – دخول المنصة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@400;600;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#02040a;
+  --cyan:#00e5ff;
+  --cyan2:#80f4ff;
+  --blue:#1a6fff;
+  --gold:#ffd200;
+  --green:#00ff88;
+  --purple:#9933ff;
+  --red:#ff2244;
+  --text:#e0f0ff;
+  --sub:#6080a8;
+  --panel:rgba(10,20,40,0.85);
+  --border:rgba(0,229,255,0.15);
+  --border2:rgba(0,229,255,0.35);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Tajawal',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  position:relative;
+}
+
+/* ── CANVAS BG ── */
+#bg-canvas{position:fixed;inset:0;z-index:0;}
+
+/* ── SCAN LINES ── */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background:repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,229,255,0.015) 2px,
+    rgba(0,229,255,0.015) 4px
+  );
+  pointer-events:none;
+  z-index:1;
+}
+
+/* ── GRID ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    linear-gradient(rgba(0,229,255,0.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,0.04) 1px,transparent 1px);
+  background-size:50px 50px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── CORNER DECORATIONS ── */
+.corner{position:fixed;width:80px;height:80px;z-index:2;pointer-events:none;}
+.corner.tl{top:20px;right:20px;border-top:2px solid var(--cyan);border-right:2px solid var(--cyan);}
+.corner.tr{top:20px;left:20px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan);}
+.corner.bl{bottom:20px;right:20px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan);}
+.corner.br{bottom:20px;left:20px;border-bottom:2px solid var(--cyan);border-left:2px solid var(--cyan);}
+.corner::before,.corner::after{
+  content:'';position:absolute;
+  width:6px;height:6px;
+  background:var(--cyan);border-radius:50%;
+  box-shadow:0 0 10px var(--cyan);
+}
+.corner.tl::before{top:-3px;right:-3px;}
+.corner.tl::after{bottom:-3px;left:-3px;opacity:0;}
+.corner.tr::before{top:-3px;left:-3px;}
+.corner.bl::before{bottom:-3px;right:-3px;}
+.corner.br::before{bottom:-3px;left:-3px;}
+
+/* ── MAIN CARD ── */
+.login-card{
+  position:relative;z-index:3;
+  width:min(480px,92vw);
+  background:var(--panel);
+  border:1px solid var(--border2);
+  border-radius:24px;
+  padding:48px 40px 40px;
+  backdrop-filter:blur(20px);
+  box-shadow:
+    0 0 0 1px rgba(0,229,255,0.08),
+    0 0 60px rgba(0,229,255,0.06),
+    0 40px 80px rgba(0,0,0,0.7),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+  animation:cardIn .7s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(0.96);}to{opacity:1;transform:none;}}
+
+/* Top glow line */
+.login-card::before{
+  content:'';position:absolute;
+  top:0;left:50%;transform:translateX(-50%);
+  width:70%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+}
+/* Bottom subtle border */
+.login-card::after{
+  content:'';position:absolute;
+  bottom:0;left:50%;transform:translateX(-50%);
+  width:40%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--purple)44,transparent);
+}
+
+/* ── HEADER ── */
+.hdr{text-align:center;margin-bottom:32px;}
+
+.logo-ring{
+  width:90px;height:90px;
+  margin:0 auto 16px;
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-ring svg{
+  position:absolute;inset:0;
+  animation:rotateSVG 8s linear infinite;
+}
+@keyframes rotateSVG{to{transform:rotate(360deg);}}
+.logo-icon{
+  font-size:42px;
+  animation:iconFloat 3s ease-in-out infinite;
+  position:relative;z-index:1;
+}
+@keyframes iconFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+
+.title-vex{
+  font-family:'Orbitron',sans-serif;
+  font-size:22px;font-weight:900;
+  color:var(--cyan);
+  letter-spacing:4px;
+  text-shadow:0 0 20px rgba(0,229,255,0.5);
+  margin-bottom:4px;
+}
+.title-ar{
+  font-family:'Cairo',sans-serif;
+  font-size:13px;color:var(--sub);
+  line-height:1.6;
+}
+
+/* ── PROF BADGE ── */
+.prof-badge{
+  background:rgba(255,210,0,0.06);
+  border:1px solid rgba(255,210,0,0.18);
+  border-radius:14px;
+  padding:12px 16px;
+  margin-bottom:28px;
+  text-align:center;
+}
+.prof-badge .pb-label{
+  font-size:10px;color:var(--sub);
+  text-transform:uppercase;letter-spacing:2px;margin-bottom:4px;
+}
+.prof-badge .pb-name{
+  font-family:'Cairo',sans-serif;
+  font-size:15px;font-weight:700;color:var(--gold);
+}
+.prof-badge .pb-role{
+  font-size:12px;color:rgba(255,210,0,0.6);margin-top:2px;
+}
+
+/* ── FORM ── */
+.field-wrap{margin-bottom:20px;position:relative;}
+.field-label{
+  font-size:12px;color:var(--sub);
+  margin-bottom:8px;display:block;
+  text-transform:uppercase;letter-spacing:1px;
+}
+.field-inner{position:relative;}
+.field-icon{
+  position:absolute;top:50%;transform:translateY(-50%);
+  right:16px;font-size:18px;pointer-events:none;
+  transition:.3s;
+}
+.field-input{
+  width:100%;
+  background:rgba(0,10,25,0.6);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:14px 50px 14px 18px;
+  color:var(--text);
+  font-family:'Cairo',sans-serif;
+  font-size:15px;
+  outline:none;
+  transition:.3s;
+  direction:rtl;
+}
+.field-input::placeholder{color:rgba(96,128,168,0.5);}
+.field-input:focus{
+  border-color:var(--cyan);
+  background:rgba(0,229,255,0.04);
+  box-shadow:0 0 0 3px rgba(0,229,255,0.08),0 0 20px rgba(0,229,255,0.05);
+}
+.field-input:focus+.field-icon{color:var(--cyan);}
+
+/* ── ROLE SELECT ── */
+.role-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;margin-bottom:24px;
+}
+.role-btn{
+  background:rgba(0,10,25,0.5);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px 10px;
+  cursor:pointer;
+  transition:.25s;
+  text-align:center;
+  font-family:'Tajawal',sans-serif;
+  color:var(--sub);
+}
+.role-btn:hover{border-color:rgba(0,229,255,0.3);color:var(--text);}
+.role-btn.active{
+  border-color:var(--cyan);
+  background:rgba(0,229,255,0.08);
+  color:var(--cyan);
+  box-shadow:0 0 16px rgba(0,229,255,0.1);
+}
+.role-btn .rb-icon{font-size:22px;display:block;margin-bottom:4px;}
+.role-btn .rb-lbl{font-size:12px;font-weight:600;}
+
+/* ── ERROR ── */
+.err-msg{
+  background:rgba(255,34,68,0.08);
+  border:1px solid rgba(255,34,68,0.2);
+  border-radius:10px;
+  padding:10px 14px;
+  font-size:13px;color:var(--red);
+  margin-bottom:16px;
+  display:none;
+  animation:errIn .3s ease;
+}
+@keyframes errIn{from{opacity:0;transform:translateX(6px);}to{opacity:1;transform:none;}}
+
+/* ── SUBMIT ── */
+.btn-enter{
+  width:100%;
+  padding:16px;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  border:none;border-radius:14px;
+  color:#fff;
+  font-family:'Cairo',sans-serif;
+  font-size:17px;font-weight:800;
+  cursor:pointer;
+  transition:.3s;
+  letter-spacing:1px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,229,255,0.2);
+}
+.btn-enter::before{
+  content:'';
+  position:absolute;top:0;left:-100%;
+  width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);
+  transition:left .5s;
+}
+.btn-enter:hover::before{left:100%;}
+.btn-enter:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(0,229,255,0.35);}
+.btn-enter:active{transform:translateY(0);}
+
+/* ── HINT ── */
+.hint-row{
+  text-align:center;
+  margin-top:20px;
+  font-size:11px;color:var(--sub);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.hint-row::before,.hint-row::after{
+  content:'';flex:1;height:1px;
+  background:var(--border);
+}
+
+/* ── STATUS TICKER ── */
+.ticker{
+  position:fixed;bottom:0;left:0;right:0;
+  height:28px;
+  background:rgba(0,0,0,0.4);
+  border-top:1px solid var(--border);
+  overflow:hidden;
+  z-index:4;
+}
+.ticker-inner{
+  display:flex;align-items:center;height:100%;
+  animation:tickerMove 30s linear infinite;
+  white-space:nowrap;
+}
+@keyframes tickerMove{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.ticker-item{
+  font-family:'Orbitron',sans-serif;
+  font-size:9px;color:var(--sub);
+  padding:0 40px;
+  letter-spacing:2px;
+}
+.ticker-item span{color:var(--cyan);}
+
+/* ── PARTICLES ── */
+.particles{position:fixed;inset:0;z-index:1;pointer-events:none;}
+.particle{
+  position:absolute;
+  width:2px;height:2px;
+  background:var(--cyan);
+  border-radius:50%;
+  animation:partFloat linear infinite;
+  opacity:0;
+}
+@keyframes partFloat{
+  0%{opacity:0;transform:translateY(0) translateX(0);}
+  10%{opacity:.6;}
+  90%{opacity:.3;}
+  100%{opacity:0;transform:translateY(-80vh) translateX(30px);}
+}
+
+/* Loading overlay */
+.loading-ov{
+  position:fixed;inset:0;z-index:100;
+  background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .5s;
+}
+.loading-ov.hide{opacity:0;pointer-events:none;}
+.ld-ring{
+  width:60px;height:60px;
+  border:3px solid var(--border);
+  border-top-color:var(--cyan);
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+  margin-bottom:16px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ld-text{font-family:'Orbitron',sans-serif;font-size:12px;color:var(--sub);letter-spacing:2px;}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<div class="particles" id="particles"></div>
+
+<!-- Loading -->
+<div class="loading-ov" id="loading-ov">
+  <div class="ld-ring"></div>
+  <div class="ld-text">INITIALIZING SYSTEM...</div>
+</div>
+
+<div class="login-card">
+  <div class="hdr">
+    <div class="logo-ring">
+      <svg width="90" height="90" viewBox="0 0 90 90">
+        <circle cx="45" cy="45" r="40" fill="none" stroke="rgba(0,229,255,0.12)" stroke-width="1"/>
+        <circle cx="45" cy="45" r="40" fill="none"
+          stroke="url(#cg)" stroke-width="1.5"
+          stroke-dasharray="60 190" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="cg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00e5ff"/>
+            <stop offset="100%" stop-color="#9933ff"/>
+          </linearGradient>
+        </defs>
+        <!-- Dots -->
+        <circle cx="85" cy="45" r="3" fill="#00e5ff" opacity=".8"/>
+        <circle cx="5" cy="45" r="2" fill="#9933ff" opacity=".6"/>
+      </svg>
+      <span class="logo-icon">🤖</span>
+    </div>
+    <div class="title-vex">VEXcode VR</div>
+    <div class="title-ar">المنصة التعليمية التفاعلية للروبوتات</div>
+  </div>
+
+  <div class="prof-badge">
+    <div class="pb-label">إشراف أكاديمي</div>
+    <div class="pb-name">أ.د. نجلاء سعيد محمد أحمد</div>
+    <div class="pb-role">أستاذ تكنولوجيا التعليم · كلية التربية النوعية · جامعة الزقازيق</div>
+  </div>
+
+  <div class="field-wrap">
+    <label class="field-label" for="student-name">الاسم الكامل</label>
+    <div class="field-inner">
+      <input class="field-input" id="student-name" type="text"
+        placeholder="أدخل اسمك الرباعي كاملاً"
+        onkeydown="if(event.key==='Enter')enterPlatform()">
+      <span class="field-icon">👤</span>
+    </div>
+  </div>
+
+  <div class="field-wrap" style="margin-bottom:8px;">
+    <label class="field-label">نوع المستخدم</label>
+    <div class="role-grid">
+      <div class="role-btn active" id="role-student" onclick="setRole('student')">
+        <span class="rb-icon">🎓</span>
+        <span class="rb-lbl">طالب</span>
+      </div>
+      <div class="role-btn" id="role-teacher" onclick="setRole('teacher')">
+        <span class="rb-icon">👩‍🏫</span>
+        <span class="rb-lbl">أستاذ</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="err-msg" id="err-msg">⚠️ الرجاء إدخال اسمك كاملاً قبل الدخول</div>
+
+  <button class="btn-enter" onclick="enterPlatform()">
+    ⚡ دخول المنصة
+  </button>
+
+  <div class="hint-row">
+    🔐 بياناتك تُحفظ محلياً على جهازك فقط
+  </div>
+</div>
+
+<!-- Ticker -->
+<div class="ticker">
+  <div class="ticker-inner" id="ticker-inner"></div>
+</div>
+
+<script>
+// ── CANVAS BG (Hex Grid) ──
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const hexes = [];
+function initHexes() {
+  hexes.length = 0;
+  const size = 40;
+  const cols = Math.ceil(W / (size * 1.7)) + 2;
+  const rows = Math.ceil(H / (size * 1.5)) + 2;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = c * size * 1.73 + (r % 2 ? size * 0.87 : 0);
+      const y = r * size * 1.5;
+      hexes.push({ x, y, size, alpha: Math.random() * 0.04 + 0.01, da: (Math.random() - 0.5) * 0.001 });
+    }
+  }
+}
+initHexes();
+
+function hex(cx, cy, size, a) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 3) * i - Math.PI / 6;
+    const px = cx + size * Math.cos(angle);
+    const py = cy + size * Math.sin(angle);
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = `rgba(0,229,255,${a})`;
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+}
+
+let raf;
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  hexes.forEach(h => {
+    h.alpha += h.da;
+    if (h.alpha > 0.06 || h.alpha < 0.005) h.da *= -1;
+    hex(h.x, h.y, h.size, h.alpha);
+  });
+  raf = requestAnimationFrame(draw);
+}
+draw();
+
+// ── PARTICLES ──
+const particlesEl = document.getElementById('particles');
+for (let i = 0; i < 20; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.style.cssText = `
+    left:${Math.random()*100}%;
+    bottom:${Math.random()*30}%;
+    animation-duration:${6+Math.random()*10}s;
+    animation-delay:${Math.random()*8}s;
+    opacity:0;
+    width:${1+Math.random()*2}px;
+    height:${1+Math.random()*2}px;
+  `;
+  particlesEl.appendChild(p);
+}
+
+// ── TICKER ──
+const tickerItems = [
+  '⬡ VEXcode VR PLATFORM',
+  '⬡ جامعة <span>الزقازيق</span>',
+  '⬡ كلية التربية النوعية',
+  '⬡ تصميم وإنتاج الروبوت التعليمي',
+  '⬡ EDUCATIONAL ROBOTICS',
+  '⬡ BLOCK PROGRAMMING',
+  '⬡ <span>د. نجلاء سعيد</span> – إشراف أكاديمي',
+  '⬡ WALL MAZE · LINE DETECTOR · SHAPE TRACER',
+];
+const tickEl = document.getElementById('ticker-inner');
+// Double for infinite loop
+[...tickerItems, ...tickerItems].forEach(txt => {
+  const d = document.createElement('div');
+  d.className = 'ticker-item';
+  d.innerHTML = txt;
+  tickEl.appendChild(d);
+});
+
+// ── ROLE SELECT ──
+let selectedRole = 'student';
+function setRole(r) {
+  selectedRole = r;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('role-' + r).classList.add('active');
+}
+
+// ── ENTER ──
+function enterPlatform() {
+  const name = document.getElementById('student-name').value.trim();
+  const err = document.getElementById('err-msg');
+  if (!name || name.length < 3) {
+    err.style.display = 'block';
+    document.getElementById('student-name').focus();
+    setTimeout(() => err.style.display = 'none', 3000);
+    return;
+  }
+  // Save to localStorage
+  localStorage.setItem('vex_logged_in', '1');
+  localStorage.setItem('vex_student_name', name);
+  localStorage.setItem('vex_student_role', selectedRole);
+  localStorage.setItem('vex_login_time', new Date().toISOString());
+
+  // Entrance animation
+  const btn = document.querySelector('.btn-enter');
+  btn.textContent = '⚙️ جارٍ التحميل...';
+  btn.disabled = true;
+
+  // Show loading overlay
+  const ov = document.getElementById('loading-ov');
+  ov.classList.remove('hide');
+  ov.querySelector('.ld-text').textContent = `مرحباً بك، ${name}`;
+
+  setTimeout(() => {
+    window.location.href = 'vexcode-website.html';
+  }, 1200);
+}
+
+// ── LOADING HIDE ON LOAD ──
+window.addEventListener('load', () => {
+  // Check already logged in
+  if (localStorage.getItem('vex_logged_in') === '1') {
+    // If already logged in, still show login (don't auto-redirect - let them confirm)
+    const name = localStorage.getItem('vex_student_name');
+    if (name) {
+      document.getElementById('student-name').value = name;
+      const role = localStorage.getItem('vex_student_role') || 'student';
+      setRole(role);
+    }
+  }
+  setTimeout(() => {
+    const ov = document.getElementById('loading-ov');
+    ov.classList.add('hide');
+    setTimeout(() => ov.remove(), 500);
+  }, 800);
+});
+</script>
+</body>
+</html>

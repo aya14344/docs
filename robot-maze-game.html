@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متاهة الروبوت 🤖</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060c1e;--panel:#0b1428;--panel2:#0f1c36;
+  --border:#1a3460;--border2:#243d6b;
+  --cyan:#00d4ff;--orange:#ff6500;--green:#00ff88;
+  --red:#ff2244;--yellow:#ffd200;--purple:#8c52ff;
+  --text:#ddeeff;--sub:#6a90bb;
+  --wall:#04080f;--wall-border:#0d1e35;
+  --path:#0a1526;--path-lit:#0e2040;
+  --trail:#003a4d;--trail-border:#005470;
+  --robot-glow:0 0 22px #00e5ffaa;
+  --end-glow:0 0 18px #00e676aa;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Tajawal',sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* ── STARS ── */
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ── LAYOUT ── */
+#app{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:16px;}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:14px;padding:12px 20px;margin-bottom:14px;
+  box-shadow:0 0 30px #00e5ff0a;
+}
+.hdr-left{display:flex;align-items:center;gap:12px;}
+.hdr-icon{font-size:28px;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.hdr-title{font-size:16px;font-weight:900;color:var(--cyan);}
+.hdr-sub{font-size:11px;color:var(--sub);}
+.hdr-stats{display:flex;gap:10px;}
+.stat{
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:10px;padding:6px 14px;text-align:center;
+}
+.stat-val{font-size:18px;font-weight:900;color:var(--yellow);}
+.stat-lbl{font-size:10px;color:var(--sub);}
+
+/* ── LEVEL STRIP ── */
+.lvl-strip{
+  display:flex;gap:6px;margin-bottom:14px;align-items:center;
+}
+.lvl-dot{
+  flex:1;height:5px;border-radius:3px;
+  background:var(--border);transition:background .4s;
+}
+.lvl-dot.done{background:var(--green);}
+.lvl-dot.active{background:var(--cyan);box-shadow:0 0 8px var(--cyan);}
+
+/* ── GAME BODY ── */
+.game-body{
+  display:grid;grid-template-columns:1fr 340px;
+  gap:14px;align-items:start;
+}
+@media(max-width:720px){
+  .game-body{grid-template-columns:1fr;}
+}
+
+/* ── MAZE PANEL ── */
+.maze-panel{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:16px;overflow:hidden;
+}
+.maze-header{
+  padding:10px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--panel2);
+}
+.maze-title{font-size:13px;font-weight:700;color:var(--cyan);}
+.lives{display:flex;gap:4px;}
+.heart{font-size:16px;transition:all .3s;}
+.heart.lost{opacity:.2;filter:grayscale(1);}
+.maze-wrap{padding:16px;display:flex;justify-content:center;align-items:center;}
+
+/* The actual maze grid */
+#maze-grid{
+  position:relative;display:inline-grid;
+  border:2px solid var(--border2);border-radius:6px;
+  overflow:hidden;box-shadow:0 0 40px #00051888;
+}
+.cell{
+  width:var(--cs);height:var(--cs);
+  transition:background .3s;
+  position:relative;
+}
+.cell.wall{background:var(--wall);box-shadow:inset 0 0 0 1px var(--wall-border);}
+.cell.path{background:var(--path);box-shadow:inset 0 0 0 1px #0d2040;}
+.cell.trail{
+  background:var(--trail);
+  box-shadow:inset 0 0 0 1px var(--trail-border),inset 0 0 8px #00e5ff18;
+}
+.cell.trail::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle,#00e5ff12 0%,transparent 70%);
+}
+.cell.end-cell{
+  background:#002a1a;
+  box-shadow:inset 0 0 0 1px #005533,0 0 14px #00e67644;
+  animation:endPulse 1.5s ease infinite;
+}
+@keyframes endPulse{0%,100%{box-shadow:inset 0 0 0 1px #005533,0 0 8px #00e67644}50%{box-shadow:inset 0 0 0 1px #008844,0 0 20px #00e67688}}
+.cell.end-cell::after{
+  content:'🏁';position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);font-size:calc(var(--cs)*0.55);
+}
+
+/* Robot */
+#robot{
+  position:absolute;
+  width:var(--cs);height:var(--cs);
+  display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--cs)*0.62);
+  transition:all .45s cubic-bezier(.4,0,.2,1);
+  z-index:10;filter:drop-shadow(0 0 10px #00e5ff);
+  pointer-events:none;
+}
+#robot.wrong-anim{animation:wrongBump .4s ease;}
+@keyframes wrongBump{
+  0%{transform:scale(1)}
+  25%{transform:scale(1.2)rotate(-15deg)}
+  50%{transform:scale(0.9)rotate(10deg)}
+  75%{transform:scale(1.05)rotate(-5deg)}
+  100%{transform:scale(1)rotate(0)}
+}
+#robot.moving{filter:drop-shadow(0 0 18px #00e5ff);}
+
+/* Legend */
+.maze-legend{
+  display:flex;gap:12px;padding:0 16px 12px;flex-wrap:wrap;
+}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--sub);}
+.legend-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+
+/* ── QUESTION PANEL ── */
+.q-panel{
+  display:flex;flex-direction:column;gap:12px;
+}
+
+.mission-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:14px;padding:16px;
+  position:relative;overflow:hidden;
+}
+.mission-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+}
+.mission-name{
+  font-size:12px;color:var(--cyan);font-weight:700;
+  text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;
+}
+.mission-desc{font-size:14px;color:var(--sub);}
+
+/* Step progress */
+.step-prog{
+  display:flex;gap:4px;align-items:center;margin-bottom:8px;
+}
+.step-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--border);transition:all .3s;flex-shrink:0;
+}
+.step-dot.done{background:var(--green);box-shadow:0 0 6px var(--green);}
+.step-dot.active{background:var(--cyan);box-shadow:0 0 8px var(--cyan);transform:scale(1.3);}
+
+/* Question card */
+.q-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:14px;padding:18px;
+  animation:slideUp .35s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.q-label{
+  font-size:10px;color:var(--cyan);font-weight:700;
+  letter-spacing:1px;margin-bottom:10px;
+  display:flex;align-items:center;gap:6px;
+}
+.q-label::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 8px var(--cyan);
+}
+.q-text{
+  font-size:15px;font-weight:700;line-height:1.6;
+  margin-bottom:14px;color:var(--text);
+}
+
+/* Block choices */
+.choices{display:flex;flex-direction:column;gap:8px;}
+.choice{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:10px;
+  border:2px solid var(--border);background:var(--panel2);
+  cursor:pointer;transition:all .18s;font-size:14px;font-weight:700;
+  position:relative;overflow:hidden;text-align:right;
+}
+.choice::before{
+  content:'';position:absolute;inset:0;
+  background:var(--cyan);opacity:0;transition:.18s;
+}
+.choice:hover:not(.disabled){border-color:var(--cyan);transform:translateX(-3px);}
+.choice:hover:not(.disabled)::before{opacity:.06;}
+.choice.correct{border-color:var(--green)!important;background:#00e67614;box-shadow:0 0 16px #00e67644;}
+.choice.wrong{border-color:var(--red)!important;background:#ff224414;animation:shake .3s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+.choice.disabled{cursor:not-allowed;opacity:.6;}
+.block-pill{
+  padding:4px 10px;border-radius:6px;
+  font-size:12px;font-weight:800;white-space:nowrap;flex-shrink:0;
+}
+.drive .block-pill{background:#0d3a8a;color:#7ab4ff;border:1px solid #1a55c0;}
+.turn .block-pill{background:#3d1a7a;color:#c4a0ff;border:1px solid #6a3acc;}
+.look .block-pill{background:#6b2a00;color:#ffb07a;border:1px solid #c05a00;}
+.control .block-pill{background:#0a4a1a;color:#7affaa;border:1px solid #1a8a44;}
+.var .block-pill{background:#003a6a;color:#7ad4ff;border:1px solid #0077cc;}
+.sense .block-pill{background:#4a0a2a;color:#ffa0d0;border:1px solid #aa2266;}
+.op .block-pill{background:#2a3a00;color:#c8ff7a;border:1px solid #6a8800;}
+
+/* Feedback */
+.feedback{
+  border-radius:10px;padding:12px 16px;
+  font-size:13px;font-weight:700;
+  display:flex;align-items:flex-start;gap:10px;
+  animation:slideUp .3s ease;margin-top:8px;
+}
+.feedback.ok{background:#00e67612;border:1px solid #00e67644;color:var(--green);}
+.feedback.err{background:#ff224412;border:1px solid #ff224444;color:var(--red);}
+.feedback-icon{font-size:20px;flex-shrink:0;}
+.feedback-body{}
+.feedback-expl{font-size:12px;color:var(--text);font-weight:400;margin-top:4px;line-height:1.5;}
+
+/* Continue btn */
+.btn-cont{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  color:#000;font-family:'Tajawal',sans-serif;
+  font-size:16px;font-weight:900;
+  border:none;border-radius:10px;cursor:pointer;
+  transition:all .3s;display:none;margin-top:6px;
+}
+.btn-cont:hover{transform:translateY(-2px);box-shadow:0 6px 24px #00e5ff44;}
+.btn-cont.show{display:block;animation:slideUp .3s ease;}
+
+/* ── CODE COLLECTOR ── */
+.code-box{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;
+}
+.code-header{
+  background:var(--panel2);padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:700;color:var(--sub);
+}
+.code-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);}
+.code-body{padding:12px;max-height:180px;overflow-y:auto;}
+.code-line{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 8px;border-radius:6px;
+  margin-bottom:4px;font-size:12px;font-weight:700;
+  animation:blockPop .3s ease;border:1px solid transparent;
+}
+@keyframes blockPop{from{transform:scale(0.85);opacity:0}to{transform:scale(1);opacity:1}}
+.code-line.drive{background:#0d3a8a22;border-color:#1a55c033;color:#7ab4ff;}
+.code-line.turn{background:#3d1a7a22;border-color:#6a3acc33;color:#c4a0ff;}
+.code-line.look{background:#6b2a0022;border-color:#c05a0033;color:#ffb07a;}
+.code-line.control{background:#0a4a1a22;border-color:#1a8a4433;color:#7affaa;}
+.code-line.var{background:#003a6a22;border-color:#0077cc33;color:#7ad4ff;}
+.code-line.sense{background:#4a0a2a22;border-color:#aa226633;color:#ffa0d0;}
+.code-empty{text-align:center;color:var(--sub);font-size:12px;padding:16px;}
+
+/* ── OVERLAYS ── */
+.overlay{
+  position:fixed;inset:0;background:#000000cc;
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;backdrop-filter:blur(6px);
+}
+.ov-card{
+  background:var(--panel);border:2px solid var(--border2);
+  border-radius:20px;padding:36px;text-align:center;
+  max-width:420px;width:90%;
+  animation:popIn .4s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.ov-icon{font-size:72px;margin-bottom:12px;animation:float 2s ease infinite;}
+.ov-title{font-size:24px;font-weight:900;margin-bottom:8px;}
+.ov-sub{font-size:14px;color:var(--sub);line-height:1.7;margin-bottom:24px;}
+.ov-btn{
+  background:linear-gradient(135deg,var(--orange),var(--yellow));
+  color:#000;font-family:'Tajawal',sans-serif;
+  font-size:16px;font-weight:900;border:none;
+  border-radius:12px;padding:15px 36px;cursor:pointer;
+  transition:all .3s;box-shadow:0 4px 20px #ff650044;
+}
+.ov-btn:hover{transform:scale(1.05)translateY(-2px);}
+.ov-btn.sec{
+  background:var(--panel2);color:var(--sub);
+  border:1px solid var(--border);margin-top:10px;
+  box-shadow:none;font-size:14px;display:block;width:100%;
+}
+.stars-row{display:flex;justify-content:center;gap:8px;margin:12px 0;}
+.star-anim{font-size:40px;animation:starPop .4s ease both;}
+.star-anim:nth-child(2){animation-delay:.1s}
+.star-anim:nth-child(3){animation-delay:.2s}
+@keyframes starPop{from{transform:scale(0)rotate(-30deg);opacity:0}to{transform:scale(1);opacity:1}}
+.score-reveal{
+  font-size:32px;font-weight:900;color:var(--yellow);
+  margin:8px 0 4px;
+}
+
+/* Confetti */
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:101;}
+.cp{position:absolute;border-radius:2px;animation:fall linear forwards;}
+@keyframes fall{to{transform:translateY(110vh)rotate(720deg);opacity:0;}}
+
+/* ── WIN STREAK ── */
+.streak-badge{
+  position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-100px);
+  background:linear-gradient(135deg,var(--orange),var(--yellow));
+  color:#000;font-weight:900;font-size:15px;
+  border-radius:30px;padding:10px 24px;z-index:50;
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+  pointer-events:none;box-shadow:0 4px 24px #ff650055;
+}
+.streak-badge.show{transform:translateX(-50%) translateY(0);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-left">
+      <div class="hdr-icon" onclick="if(window.parent&&window.parent!==window){window.parent.postMessage({type:'NAV',to:'games'},'*')}else{window.history.back()}" style="cursor:pointer" title="العودة للمنصة">🏠</div>
+      <div class="hdr-icon">🤖</div>
+      <div>
+        <div class="hdr-title">متاهة الروبوت</div>
+        <div class="hdr-sub">اختر الكود الصح توصّل الروبوت للنهاية!</div>
+      </div>
+    </div>
+    <div class="hdr-stats">
+      <div class="stat"><div class="stat-val" id="s-score">0</div><div class="stat-lbl">نقاط</div></div>
+      <div class="stat"><div class="stat-val" id="s-lvl">1/5</div><div class="stat-lbl">مستوى</div></div>
+    </div>
+  </div>
+
+  <div class="lvl-strip" id="lvl-strip"></div>
+
+  <div class="game-body">
+    <!-- Maze -->
+    <div class="maze-panel">
+      <div class="maze-header">
+        <span class="maze-title" id="maze-title">المستوى ١</span>
+        <div class="lives" id="lives-display"></div>
+      </div>
+      <div class="maze-wrap">
+        <div id="maze-grid"></div>
+      </div>
+      <div class="maze-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#003a4d;border:1px solid #005470;"></div>مسار مكتمل</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#002a1a;border:1px solid #005533;"></div>نقطة النهاية 🏁</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#04080f;border:1px solid #0d1e35;"></div>جدار</div>
+      </div>
+    </div>
+
+    <!-- Question side -->
+    <div class="q-panel">
+      <div class="mission-card" id="mission-card">
+        <div class="mission-name" id="m-name">—</div>
+        <div class="mission-desc" id="m-desc">—</div>
+        <div class="step-prog" id="step-prog" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="q-card" id="q-card">
+        <div class="q-label">اختر أمر البرمجة الصح</div>
+        <div class="q-text" id="q-text">—</div>
+        <div class="choices" id="choices"></div>
+        <div id="feedback"></div>
+        <button class="btn-cont" id="btn-cont" onclick="nextStep()">⬅ الخطوة التالية</button>
+      </div>
+
+      <div class="code-box">
+        <div class="code-header">
+          <div class="code-dot"></div>
+          كودك حتى الآن
+        </div>
+        <div class="code-body" id="code-body">
+          <div class="code-empty">🖥 لم تُضف أوامر بعد</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overlays -->
+<div class="overlay" id="ov" style="display:none">
+  <div class="ov-card" id="ov-card"></div>
+</div>
+
+<div class="streak-badge" id="streak-badge">🔥 سلسلة إجابات صحيحة!</div>
+
+<script>
+/* ═══════════════════════════════════
+   STARS
+═══════════════════════════════════ */
+const SC = document.getElementById('stars');
+const SCX = SC.getContext('2d');
+let ST=[];
+function rsz(){SC.width=innerWidth;SC.height=innerHeight;ST=Array.from({length:130},()=>({x:Math.random()*SC.width,y:Math.random()*SC.height,r:Math.random()*1.4+.3,a:Math.random(),da:Math.random()*.008+.003}));}
+rsz();window.addEventListener('resize',rsz);
+(function as(){SCX.clearRect(0,0,SC.width,SC.height);ST.forEach(s=>{s.a+=s.da;if(s.a>1||s.a<0)s.da*=-1;SCX.beginPath();SCX.arc(s.x,s.y,s.r,0,Math.PI*2);SCX.fillStyle=`rgba(140,190,255,${s.a})`;SCX.fill();});requestAnimationFrame(as);})();
+
+/* ═══════════════════════════════════
+   LEVEL DATA
+═══════════════════════════════════ */
+// Grid: 0=wall, 1=path. Robot starts at `start`, ends at `end`.
+// Steps: sequence of block choices. type: drive/turn/look/control/var/sense
+// move: {dr,dc} – robot displacement after correct answer (0,0 = no movement)
+
+const LEVELS = [
+/*━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  LEVEL 1 ▸ التحرك الأساسي  (Castle Crasher)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━*/
+{
+  name:'المستوى ١: Castle Crasher',
+  theme:'🚀 التحرك الأساسي',
+  desc:'أوامر الحركة والدوران الأساسية',
+  color:'#00e5ff',
+  cols:10, rows:6,
+  grid:[
+    [0,0,0,0,0,0,0,0,0,0],
+    [0,1,1,1,1,1,0,0,0,0],
+    [0,0,0,0,0,1,0,0,0,0],
+    [0,0,0,0,0,1,1,1,1,0],
+    [0,0,0,0,0,0,0,0,1,0],
+    [0,0,0,0,0,0,0,0,0,0],
+  ],
+  start:{r:1,c:1}, end:{r:3,c:8},
+  // robot faces RIGHT initially
+  steps:[
+    {
+      move:{dr:0,dc:4}, dirAfter:'right',
+      q:'🤖 الروبوت عند نقطة البداية! أي أمر يُحرّكه للأمام على الخريطة؟',
+      expl:'Drive Forward يحرك الروبوت للأمام في اتجاهه الحالي من قائمة DriveTrain!',
+      correct:{label:'Drive Forward 400',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Move Pen Down',type:'look',icon:'✏️'},
+        {label:'Stop Project',type:'control',icon:'⏹'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'down',
+      q:'🔄 الروبوت وصل لمنعطف! الطريق يتجه للأسفل – كيف يلتف؟',
+      expl:'Turn Right 90° يُدير الروبوت 90 درجة لليمين. الروبوت كان يمشي يمين فأصبح يمشي أسفل!',
+      correct:{label:'Turn Right 90°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'Drive Forward 400',type:'drive',icon:'➡️'},
+        {label:'Repeat 4',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:2,dc:0}, dirAfter:'down',
+      q:'✅ ممتاز! الروبوت يلتف، والآن يكمل طريقه للأسفل. ما الأمر؟',
+      expl:'بعد الالتفاف، يستمر الروبوت بـ Drive Forward في الاتجاه الجديد (أسفل)!',
+      correct:{label:'Drive Forward 400',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'Set Drive Velocity',type:'drive',icon:'⚡'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'↪ منعطف آخر! هذه المرة الطريق يتجه لليمين – أي التفافة هذه؟',
+      expl:'Turn Left 90° عندما تكون الروبوت يواجه الأسفل يعني سيتجه لليمين! اليسار نسبةً للاتجاه الحالي.',
+      correct:{label:'Turn Left 90°',type:'turn',icon:'↪'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Drive Forward 400',type:'drive',icon:'➡️'},
+        {label:'While Not Bumper',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:3}, dirAfter:'right',
+      q:'🏁 الخطوة الأخيرة! أكمل الطريق للوصول إلى النهاية!',
+      expl:'Drive Forward مرة أخيرة ليصل الروبوت لنقطة النهاية. أحسنت!',
+      correct:{label:'Drive Forward 400',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'If/Else',type:'control',icon:'❓'},
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+      ]
+    },
+  ]
+},
+
+/*━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  LEVEL 2 ▸ رسم المربع (Shape Grid)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━*/
+{
+  name:'المستوى ٢: رسم المربع',
+  theme:'✏️ أوامر القلم والزوايا',
+  desc:'تعلم Move Pen Down وزوايا 90 درجة',
+  color:'#8c52ff',
+  cols:9, rows:8,
+  grid:[
+    [0,0,0,0,0,0,0,0,0],
+    [0,1,1,1,1,1,0,0,0],
+    [0,0,0,0,0,1,0,0,0],
+    [0,0,0,0,0,1,0,0,0],
+    [0,0,0,0,0,1,0,0,0],
+    [0,1,1,1,1,1,0,0,0],
+    [0,1,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+  ],
+  start:{r:1,c:1}, end:{r:6,c:1},
+  steps:[
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'✏️ قبل ما الروبوت يبدأ يرسم، ما هو أول أمر لازم ننفذه؟',
+      expl:'Move Pen Down من قائمة Looks! بدون ده الروبوت هيتحرك بدون ما يرسم!',
+      correct:{label:'Move Pen Down',type:'look',icon:'✏️'},
+      wrongs:[
+        {label:'Drive Forward 400',type:'drive',icon:'➡️'},
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Set Drive Velocity',type:'drive',icon:'⚡'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'🎨 ممتاز! الآن نختار لون الرسم. أي أمر نستخدم؟',
+      expl:'Set Pen Color من قائمة Looks يُحدد لون الخط الذي سيرسمه الروبوت!',
+      correct:{label:'Set Pen Color Blue',type:'look',icon:'🔵'},
+      wrongs:[
+        {label:'Move Pen Up',type:'look',icon:'⬆️'},
+        {label:'Set Drive Velocity',type:'drive',icon:'⚡'},
+        {label:'Print Text',type:'look',icon:'💬'},
+      ]
+    },
+    {
+      move:{dr:0,dc:4}, dirAfter:'right',
+      q:'➡️ القلم جاهز! نرسم الضلع الأول للمربع – الروبوت يتحرك...',
+      expl:'Drive Forward 400 يرسم الضلع الأول (400 = طول الضلع). وهكذا لكل ضلع!',
+      correct:{label:'Drive Forward 400',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Move Pen Up',type:'look',icon:'⬆️'},
+        {label:'Repeat 4',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'down',
+      q:'📐 الضلع الأول تم! الروبوت عند الزاوية. المربع زواياه 90 درجة – كم يلتف؟',
+      expl:'Turn Right 90°! زاوية المربع الداخلية 90°، والروبوت يلتف بالزاوية الخارجية وهي 90° كمان!',
+      correct:{label:'Turn Right 90°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Turn Right 45°',type:'turn',icon:'↩'},
+        {label:'Turn Right 72°',type:'turn',icon:'↩'},
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+      ]
+    },
+    {
+      move:{dr:4,dc:0}, dirAfter:'down',
+      q:'⬇️ الضلع الثاني! نفس الطول، نفس الأمر. ما هو؟',
+      expl:'Drive Forward 400 مرة أخرى! كل أضلاع المربع متساوية، لذلك نفس الأمر لكل ضلع.',
+      correct:{label:'Drive Forward 400',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Drive Forward 500',type:'drive',icon:'➡️'},
+        {label:'While True',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'left',
+      q:'🔄 بدل ما نكرر الأوامر يدوياً لأضلاع المربع الأربعة، أي أمر يختصرها؟',
+      expl:'Repeat 4 من قائمة Controls! ضع drive forward + turn right جواه وكرره 4 مرات للأضلاع الأربعة!',
+      correct:{label:'Repeat 4 مرات',type:'control',icon:'🔁'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Drive Forward 400',type:'drive',icon:'➡️'},
+        {label:'While Not Bumper',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:-4}, dirAfter:'left',
+      q:'🏁 آخر ضلع! الروبوت يكمل المربع ويصل للنهاية...',
+      expl:'Drive Forward 400 يُكمل الضلع الأخير! المربع اكتمل بنجاح!',
+      correct:{label:'Drive Forward 400',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Move Pen Up',type:'look',icon:'⬆️'},
+        {label:'Stop Project',type:'control',icon:'⏹'},
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+      ]
+    },
+  ]
+},
+
+/*━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  LEVEL 3 ▸ متاهة الجدار Wall Maze
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━*/
+{
+  name:'المستوى ٣: Wall Maze',
+  theme:'🧩 المتغيرات Variables',
+  desc:'استخدم المتغيرات لحساب المسافات بذكاء',
+  color:'#00e676',
+  cols:11, rows:8,
+  grid:[
+    [0,0,0,0,0,0,0,0,0,0,0],
+    [0,1,1,0,0,0,0,0,0,0,0],
+    [0,1,0,0,0,0,0,0,0,0,0],
+    [0,1,1,1,1,0,0,0,0,0,0],
+    [0,0,0,0,1,0,0,0,0,0,0],
+    [0,0,0,0,1,1,1,1,0,0,0],
+    [0,0,0,0,0,0,0,1,1,1,0],
+    [0,0,0,0,0,0,0,0,0,0,0],
+  ],
+  start:{r:1,c:1}, end:{r:6,c:9},
+  steps:[
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'📦 قبل البدء، نحتاج متغيراً لحفظ المسافة. كيف نُنشئ متغيراً جديداً؟',
+      expl:'Make a Variable من قائمة Variables! نسميه "Distanc" (250 لكل مربع). هكذا يصبح الكود مرناً!',
+      correct:{label:'Make a Variable "Distanc"',type:'var',icon:'📦'},
+      wrongs:[
+        {label:'Drive Forward 250',type:'drive',icon:'➡️'},
+        {label:'Set Pen Color',type:'look',icon:'🎨'},
+        {label:'Repeat Until',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'= ممتاز! الآن نُعطي المتغير قيمته. المربع الواحد = 250. أي أمر؟',
+      expl:'Set Distanc = 250! الروبوت الآن يعرف أن كل مربع يساوي 250 وحدة. نستخدم هذا للحساب!',
+      correct:{label:'Set Distanc = 250',type:'var',icon:'='},
+      wrongs:[
+        {label:'Drive Forward 250',type:'drive',icon:'➡️'},
+        {label:'Change Distanc by 1',type:'var',icon:'➕'},
+        {label:'Print Distanc',type:'look',icon:'💬'},
+      ]
+    },
+    {
+      move:{dr:0,dc:1}, dirAfter:'right',
+      q:'➡️ الروبوت يتحرك مربعاً واحداً. ما الكود الصح؟ (استخدم المتغير!)',
+      expl:'Drive Forward (Distanc × 1)! مربع واحد = 250×1 = 250. هكذا نستخدم المتغير بدل الرقم مباشرة!',
+      correct:{label:'Drive Forward Distanc × 1',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Drive Forward 250',type:'drive',icon:'➡️'},
+        {label:'Drive Forward Distanc × 3',type:'drive',icon:'➡️'},
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'down',
+      q:'⬇️ منعطف! الطريق يتجه للأسفل في المتاهة – ماذا نفعل؟',
+      expl:'Turn Right 90°! بعد السير يميناً، الالتفاف لليمين يوجه الروبوت نحو الأسفل!',
+      correct:{label:'Turn Right 90°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'Drive Forward Distanc × 1',type:'drive',icon:'➡️'},
+        {label:'If/Else',type:'control',icon:'❓'},
+      ]
+    },
+    {
+      move:{dr:1,dc:0}, dirAfter:'down',
+      q:'⬇️ يتحرك مربعاً واحداً للأسفل – ما الكود؟',
+      expl:'Drive Forward Distanc × 1 للتحرك مربعاً واحداً للأسفل. المتغير Distanc يُسهّل الحساب!',
+      correct:{label:'Drive Forward Distanc × 1',type:'drive',icon:'⬇️'},
+      wrongs:[
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'Drive Forward Distanc × 3',type:'drive',icon:'➡️'},
+        {label:'While Not Left Bumper',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'↪ منعطف! الطريق يتجه لليمين من جديد – أي التفافة؟',
+      expl:'Turn Left 90°! الروبوت يواجه الأسفل، Turn Left تجعله يواجه اليمين!',
+      correct:{label:'Turn Left 90°',type:'turn',icon:'↪'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Drive Forward Distanc × 1',type:'drive',icon:'➡️'},
+        {label:'Repeat 4',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:4}, dirAfter:'right',
+      q:'🏃 الروبوت يحتاج يتحرك 4 مربعات دفعة واحدة! ما الكود الصح؟',
+      expl:'Drive Forward Distanc × 4! أربعة مربعات = 250 × 4 = 1000. نفس المتغير لكن نضربه في 4!',
+      correct:{label:'Drive Forward Distanc × 4',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Drive Forward Distanc × 1',type:'drive',icon:'➡️'},
+        {label:'Drive Forward Distanc × 2',type:'drive',icon:'➡️'},
+        {label:'Repeat 4',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'down',
+      q:'⬇️ آخر منعطف! الطريق ينزل مرة أخيرة – ماذا نفعل؟',
+      expl:'Turn Right 90° مرة أخيرة! من اتجاه اليمين، اليمين = الأسفل!',
+      correct:{label:'Turn Right 90°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'Drive Forward Distanc × 4',type:'drive',icon:'➡️'},
+        {label:'Stop Project',type:'control',icon:'⏹'},
+      ]
+    },
+    {
+      move:{dr:1,dc:3}, dirAfter:'right',
+      q:'🏁 الخطوة الأخيرة! الروبوت يتحرك للنهاية – أكمل الكود!',
+      expl:'Drive Forward Distanc × 3 للتحرك ٣ مربعات للنهاية. أتممت Wall Maze!',
+      correct:{label:'Drive Forward Distanc × 3',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Drive Forward Distanc × 1',type:'drive',icon:'➡️'},
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'While Not Left Bumper',type:'control',icon:'🔁'},
+      ]
+    },
+  ]
+},
+
+/*━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  LEVEL 4 ▸ Shape Tracer - المثلث
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━*/
+{
+  name:'المستوى ٤: Shape Tracer',
+  theme:'📐 رسم المثلث – الزوايا الخارجية',
+  desc:'تعلم حساب زوايا المثلثات والأضلاع',
+  color:'#ff6500',
+  cols:10, rows:8,
+  grid:[
+    [0,0,0,0,0,0,0,0,0,0],
+    [0,1,1,1,1,1,0,0,0,0],
+    [0,0,0,0,0,1,1,0,0,0],
+    [0,0,0,0,0,0,1,1,0,0],
+    [0,0,0,0,0,0,0,1,0,0],
+    [0,1,1,1,1,1,1,1,0,0],
+    [0,1,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0],
+  ],
+  start:{r:1,c:1}, end:{r:6,c:1},
+  steps:[
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'✏️ Shape Tracer! نبدأ بإنزال القلم لنرسم المثلث. ما الأمر؟',
+      expl:'Move Pen Down أول أمر دائماً عند الرسم! بدونه لا يوجد خط على الخريطة.',
+      correct:{label:'Move Pen Down',type:'look',icon:'✏️'},
+      wrongs:[
+        {label:'Drive Forward 500',type:'drive',icon:'➡️'},
+        {label:'Turn Right 135°',type:'turn',icon:'↩'},
+        {label:'Set Pen Color',type:'look',icon:'🎨'},
+      ]
+    },
+    {
+      move:{dr:0,dc:4}, dirAfter:'right',
+      q:'➡️ الروبوت يرسم الضلع الأول للمثلث (طوله 500). ما الأمر؟',
+      expl:'Drive Forward 500! في Shape Tracer طول الضلع 500. الضلع الأول مستقيم!',
+      correct:{label:'Drive Forward 500',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Drive Forward 400',type:'drive',icon:'➡️'},
+        {label:'Turn Right 135°',type:'turn',icon:'↩'},
+        {label:'Drive Forward Distanc',type:'drive',icon:'➡️'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'down',
+      q:'📐 زاوية المثلث قائم الزاوية الداخلية = 45°. كم درجة يلتف الروبوت خارجياً؟',
+      expl:'الزاوية الخارجية = 180 - 45 = 135 درجة! Turn Right 135° صواب لأن الروبوت يلتف بالزاوية الخارجية لا الداخلية!',
+      correct:{label:'Turn Right 135°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Turn Right 45°',type:'turn',icon:'↩'},
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Turn Right 60°',type:'turn',icon:'↩'},
+      ]
+    },
+    {
+      move:{dr:3,dc:3}, dirAfter:'down',
+      q:'📏 الضلع الثالث (الوتر) أطول! نحسبه بنظرية فيثاغورس. أي أمر نستخدم؟',
+      expl:'Drive Forward sqrt(500²+500²)! نستخدم sqrt من Operators داخل drive forward لحساب الوتر!',
+      correct:{label:'Drive Forward sqrt(500²+500²)',type:'op',icon:'√'},
+      wrongs:[
+        {label:'Drive Forward 500',type:'drive',icon:'➡️'},
+        {label:'Drive Forward 1000',type:'drive',icon:'➡️'},
+        {label:'Drive Forward 700',type:'drive',icon:'➡️'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'left',
+      q:'🔄 انتهينا من الوتر! نعود لإكمال المثلث – التفافة 135° مرة أخرى؟',
+      expl:'Turn Right 135° مرة أخرى! نفس الزاوية الخارجية لنعود للضلع الأفقي!',
+      correct:{label:'Turn Right 135°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Turn Left 135°',type:'turn',icon:'↪'},
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Turn Right 45°',type:'turn',icon:'↩'},
+      ]
+    },
+    {
+      move:{dr:0,dc:-6}, dirAfter:'left',
+      q:'🏁 الضلع الأخير! أكمل المثلث.',
+      expl:'Drive Forward 500 للضلع الأخير الأفقي! المثلث اكتمل!',
+      correct:{label:'Drive Forward 500',type:'drive',icon:'⬅️'},
+      wrongs:[
+        {label:'Move Pen Up',type:'look',icon:'⬆️'},
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Stop Project',type:'control',icon:'⏹'},
+      ]
+    },
+    {
+      move:{dr:1,dc:0}, dirAfter:'down',
+      q:'⬇️ خطوة أخيرة للوصول لنقطة النهاية!',
+      expl:'Turn Right 90° ثم Drive Forward 500 ليصل الروبوت للنقطة الأخيرة!',
+      correct:{label:'Turn Right 360°',type:'turn',icon:'🔄'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Drive Forward 500',type:'drive',icon:'➡️'},
+        {label:'Stop Project',type:'control',icon:'⏹'},
+      ]
+    },
+  ]
+},
+
+/*━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  LEVEL 5 ▸ Dynamic Wall Maze
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━*/
+{
+  name:'المستوى ٥: Dynamic Maze',
+  theme:'🌀 الحلقات والشروط الذكية',
+  desc:'While – If/Else – الحساسات',
+  color:'#ffd200',
+  cols:12, rows:8,
+  grid:[
+    [0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,1,0,0,0,0,0,0,0,0,0,0],
+    [0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,0,0,1,1,1,0,0,0,0,0],
+    [0,0,0,0,0,0,1,1,1,0,0,0],
+    [0,0,0,0,0,0,0,0,1,0,0,0],
+    [0,0,0,0,0,0,0,0,1,1,1,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+  start:{r:1,c:1}, end:{r:6,c:10},
+  steps:[
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'🌀 المتاهة الديناميكية! أول خطوة: نلتف لليمين 90 درجة. لماذا؟',
+      expl:'Turn Right 90° في البداية يُهيئ الروبوت لاستراتيجية "يد اليمين" – يسير على حواف الجدران الجانبية!',
+      correct:{label:'Turn Right 90°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Drive Forward 250',type:'drive',icon:'➡️'},
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'While Not Red',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'🔁 الروبوت يحتاج يستمر يبحث حتى يجد النهاية. أي حلقة نستخدم؟',
+      expl:'While NOT Down Eye detect Red! "طالما لم يكتشف اللون الأحمر (النهاية)، استمر في البحث!"',
+      correct:{label:'While NOT Down Eye Red',type:'control',icon:'🔁'},
+      wrongs:[
+        {label:'Repeat 10 مرات',type:'control',icon:'🔁'},
+        {label:'If Down Eye Red',type:'control',icon:'❓'},
+        {label:'Repeat Until Bumper',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'right',
+      q:'❓ داخل الحلقة، الروبوت يفحص المسافة الأمامية. إذا كانت > 260mm يكمل. أي شرط نستخدم؟',
+      expl:'If Front Distance > 260 ثم drive forward + turn right! وإلا (جدار قريب) → turn left!',
+      correct:{label:'If Front Distance > 260mm',type:'sense',icon:'📡'},
+      wrongs:[
+        {label:'If Down Eye Brightness < 10',type:'sense',icon:'👁️'},
+        {label:'If Left Bumper Pressed',type:'sense',icon:'🔘'},
+        {label:'While Front Distance > 260',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:1,dc:0}, dirAfter:'down',
+      q:'✅ المسافة > 260! لا يوجد جدار أمامي. الروبوت يتقدم...',
+      expl:'Drive Forward 250! الطريق مفتوح (أكثر من 260mm) فيتقدم مربعاً كاملاً!',
+      correct:{label:'Drive Forward 250',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Stop Project',type:'control',icon:'⏹'},
+      ]
+    },
+    {
+      move:{dr:0,dc:4}, dirAfter:'right',
+      q:'↩ بعد التقدم، الروبوت يلتف لليمين دائماً. لماذا؟',
+      expl:'Turn Right 90° بعد كل خطوة! هذه استراتيجية "تتبع الجدار الأيمن" لحل أي متاهة!',
+      correct:{label:'Turn Right 90°',type:'turn',icon:'↩'},
+      wrongs:[
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'Drive Forward 250',type:'drive',icon:'➡️'},
+        {label:'While NOT Red',type:'control',icon:'🔁'},
+      ]
+    },
+    {
+      move:{dr:0,dc:0}, dirAfter:'down',
+      q:'🧱 المسافة < 260! يوجد جدار أمامي. ماذا يفعل الروبوت في حالة الـ Else؟',
+      expl:'Turn Left 90°! عندما يوجد جدار أمامي، الروبوت يلتف لليسار ليجد طريقاً آخر!',
+      correct:{label:'Turn Left 90° (Else)',type:'turn',icon:'↪'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'Drive Forward 250',type:'drive',icon:'➡️'},
+        {label:'Stop Project',type:'control',icon:'⏹'},
+      ]
+    },
+    {
+      move:{dr:1,dc:2}, dirAfter:'right',
+      q:'📡 أي حساس يستخدمه الروبوت لقياس المسافة من الجدران الأمامية؟',
+      expl:'Front Distance! بالمليمتر. إذا > 260mm = طريق مفتوح. العين السفلية Down Eye لاكتشاف الألوان على الأرض!',
+      correct:{label:'Front Distance (بالـ mm)',type:'sense',icon:'📡'},
+      wrongs:[
+        {label:'Down Eye Brightness',type:'sense',icon:'👁️'},
+        {label:'Left Bumper',type:'sense',icon:'🔘'},
+        {label:'Front Eye Color',type:'sense',icon:'🎨'},
+      ]
+    },
+    {
+      move:{dr:1,dc:0}, dirAfter:'down',
+      q:'⬇️ الروبوت يكمل البحث! يتقدم مربعاً...',
+      expl:'Drive Forward 250 مرة أخرى! الروبوت يواصل استكشاف المتاهة!',
+      correct:{label:'Drive Forward 250',type:'drive',icon:'⬇️'},
+      wrongs:[
+        {label:'Turn Right 90°',type:'turn',icon:'↩'},
+        {label:'While NOT Red',type:'control',icon:'🔁'},
+        {label:'If Front Distance',type:'sense',icon:'📡'},
+      ]
+    },
+    {
+      move:{dr:0,dc:4}, dirAfter:'right',
+      q:'🏁 الحساس السفلي اكتشف اللون الأحمر! الحلقة While انتهت. الكود الأخير؟',
+      expl:'Drive Forward 250 آخر مرة! Down Eye وجد الأحمر (نهاية المتاهة) فخرج من حلقة While!',
+      correct:{label:'Drive Forward 250',type:'drive',icon:'➡️'},
+      wrongs:[
+        {label:'While NOT Red',type:'control',icon:'🔁'},
+        {label:'Turn Left 90°',type:'turn',icon:'↪'},
+        {label:'If Front Distance',type:'sense',icon:'📡'},
+      ]
+    },
+  ]
+}
+];
+
+/* ═══════════════════════════════════
+   GAME STATE
+═══════════════════════════════════ */
+let G = {
+  lvl: 0,
+  step: 0,
+  rR: 0, rC: 0,   // robot row, col
+  lives: 3,
+  score: 0,
+  streak: 0,
+  wrongsThisStep: 0,
+  answered: false,
+  collectedCode: [],
+  trail: new Set(),    // "r,c" strings
+  moving: false,
+};
+
+function initLevel(){
+  const L = LEVELS[G.lvl];
+  G.rR = L.start.r;
+  G.rC = L.start.c;
+  G.step = 0;
+  G.answered = false;
+  G.wrongsThisStep = 0;
+  G.collectedCode = [];
+  G.trail = new Set();
+  G.trail.add(`${L.start.r},${L.start.c}`);
+  renderAll();
+}
+
+/* ═══════════════════════════════════
+   RENDERING
+═══════════════════════════════════ */
+const CELL_PX = (() => {
+  const vw = Math.min(window.innerWidth, 700);
+  // Available width for maze = roughly 55% of vw
+  return Math.max(34, Math.min(52, Math.floor(vw * 0.55 / 12)));
+})();
+
+function renderAll(){
+  renderStrip();
+  renderMazeGrid();
+  renderMissionCard();
+  renderQuestion();
+  renderCode();
+  renderLives();
+  updateStats();
+}
+
+function renderStrip(){
+  const el = document.getElementById('lvl-strip');
+  el.innerHTML = LEVELS.map((_,i)=>`<div class="lvl-dot${i<G.lvl?' done':i===G.lvl?' active':''}"></div>`).join('');
+}
+
+function renderMazeGrid(){
+  const L = LEVELS[G.lvl];
+  const cs = CELL_PX;
+  const grid = document.getElementById('maze-grid');
+  grid.style.setProperty('--cs', cs+'px');
+  grid.style.gridTemplateColumns = `repeat(${L.cols}, ${cs}px)`;
+  grid.style.gridTemplateRows = `repeat(${L.rows}, ${cs}px)`;
+  document.getElementById('maze-title').textContent = L.name;
+
+  let html = '';
+  for(let r=0;r<L.rows;r++){
+    for(let c=0;c<L.cols;c++){
+      const isEnd = r===L.end.r && c===L.end.c;
+      const isTrail = G.trail.has(`${r},${c}`);
+      const isWall = !L.grid[r][c];
+      let cls = isEnd?'end-cell':isWall?'wall':isTrail?'trail':'path';
+      html+=`<div class="cell ${cls}" id="cell-${r}-${c}"></div>`;
+    }
+  }
+  grid.innerHTML = html;
+
+  // Robot
+  let robot = grid.querySelector('#robot');
+  if(!robot){
+    robot = document.createElement('div');
+    robot.id = 'robot';
+    grid.appendChild(robot);
+  }
+  positionRobot(robot, G.rR, G.rC, false);
+}
+
+function positionRobot(el, r, c, animate){
+  const cs = CELL_PX;
+  el.style.top = (r * cs)+'px';
+  el.style.left = (c * cs)+'px';
+  el.textContent = '🤖';
+}
+
+function renderMissionCard(){
+  const L = LEVELS[G.lvl];
+  document.getElementById('m-name').textContent = L.theme;
+  document.getElementById('m-desc').textContent = L.desc;
+
+  const prog = document.getElementById('step-prog');
+  prog.innerHTML = L.steps.map((_,i)=>{
+    let cls = i<G.step?'done':i===G.step?'active':'';
+    return `<div class="step-dot ${cls}"></div>`;
+  }).join('');
+}
+
+function renderQuestion(){
+  const L = LEVELS[G.lvl];
+  const S = L.steps[G.step];
+  G.answered = false;
+  G.wrongsThisStep = 0;
+
+  document.getElementById('q-text').textContent = S.q;
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('btn-cont').className = 'btn-cont';
+
+  // Shuffle choices
+  const all = [S.correct, ...S.wrongs];
+  for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
+
+  const ch = document.getElementById('choices');
+  ch.innerHTML = all.map((opt,i)=>{
+    const isCorrect = opt.label === S.correct.label;
+    return `<div class="choice ${opt.type}" data-correct="${isCorrect}" onclick="pick(this)" id="ch-${i}">
+      <div class="block-pill">${opt.icon} ${opt.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCode(){
+  const body = document.getElementById('code-body');
+  if(!G.collectedCode.length){
+    body.innerHTML='<div class="code-empty">🖥 لم تُضف أوامر بعد</div>';
+    return;
+  }
+  body.innerHTML = G.collectedCode.map((c,i)=>`
+    <div class="code-line ${c.type}">
+      <span style="color:var(--sub);font-size:10px;margin-left:6px;">${i+1}</span>
+      ${c.icon} ${c.label}
+    </div>`).join('');
+  body.scrollTop = body.scrollHeight;
+}
+
+function renderLives(){
+  const d = document.getElementById('lives-display');
+  d.innerHTML = Array.from({length:3},(_,i)=>`<div class="heart${i>=G.lives?' lost':''}">❤️</div>`).join('');
+}
+
+function updateStats(){
+  document.getElementById('s-score').textContent = G.score;
+  document.getElementById('s-lvl').textContent = `${G.lvl+1}/${LEVELS.length}`;
+}
+
+/* ═══════════════════════════════════
+   PICK ANSWER
+═══════════════════════════════════ */
+function pick(el){
+  if(G.answered || G.moving) return;
+  const isCorrect = el.dataset.correct === 'true';
+  const L = LEVELS[G.lvl];
+  const S = L.steps[G.step];
+
+  // Disable all
+  document.querySelectorAll('.choice').forEach(c=>c.classList.add('disabled'));
+
+  if(isCorrect){
+    G.answered = true;
+    el.classList.add('correct');
+    G.score += Math.max(50, 100 - G.wrongsThisStep*20);
+    G.streak++;
+    updateStats();
+    G.collectedCode.push(S.correct);
+    renderCode();
+
+    showFeedback(true, S.expl);
+
+    // Move robot
+    if(S.move.dr !== 0 || S.move.dc !== 0){
+      animateRobot(S.move.dr, S.move.dc, ()=>{
+        showContinue();
+      });
+    } else {
+      showFeedback(true, S.expl);
+      showContinue();
+    }
+
+    // Streak badge
+    if(G.streak>=3) showStreak();
+
+  } else {
+    G.wrongsThisStep++;
+    G.streak = 0;
+    G.lives = Math.max(0, G.lives - (G.wrongsThisStep===1?1:0));
+    renderLives();
+    el.classList.add('wrong');
+    document.querySelectorAll('.choice').forEach(c=>c.classList.remove('disabled'));
+
+    // Shake robot
+    const robot = document.getElementById('robot');
+    if(robot){robot.classList.add('wrong-anim');setTimeout(()=>robot.classList.remove('wrong-anim'),400);}
+
+    showFeedback(false, G.wrongsThisStep===1?'💡 فكّر في نوع الأمر المطلوب... هل هو حركة أم التفافة؟':'💡 الإجابة الصحيحة محددة بالأخضر الآن!');
+
+    if(G.wrongsThisStep >= 2){
+      // Reveal correct
+      document.querySelectorAll('.choice').forEach(c=>{
+        if(c.dataset.correct==='true') c.classList.add('correct');
+      });
+    }
+
+    if(G.lives <= 0) setTimeout(gameOver, 1200);
+  }
+}
+
+/* ═══════════════════════════════════
+   ROBOT ANIMATION
+═══════════════════════════════════ */
+function animateRobot(dr, dc, onDone){
+  G.moving = true;
+  const robot = document.getElementById('robot');
+  const cs = CELL_PX;
+
+  // If movement is multi-cell, animate step by step
+  const steps = Math.max(Math.abs(dr), Math.abs(dc));
+  const srD = Math.sign(dr);
+  const scD = Math.sign(dc);
+
+  // For diagonal (both dr and dc non-zero, like level 3 step 9)
+  // We'll do a direct jump
+  if(dr !== 0 && dc !== 0){
+    // Move diagonally = just jump to destination
+    const targetR = G.rR + dr;
+    const targetC = G.rC + dc;
+    // Mark trail
+    // Simple: mark all cells in path (not perfectly but ok)
+    for(let step=1;step<=steps;step++){
+      const tr = G.rR + Math.round(srD*step * Math.abs(dr)/steps);
+      const tc = G.rC + Math.round(scD*step * Math.abs(dc)/steps);
+      G.trail.add(`${tr},${tc}`);
+    }
+    G.rR = targetR; G.rC = targetC;
+    robot.style.top = (G.rR*cs)+'px';
+    robot.style.left = (G.rC*cs)+'px';
+    robot.classList.add('moving');
+    setTimeout(()=>{
+      robot.classList.remove('moving');
+      refreshTrail();
+      G.moving = false;
+      onDone&&onDone();
+    }, 500);
+    return;
+  }
+
+  let moved = 0;
+  function moveOne(){
+    if(moved >= steps){ G.moving=false; refreshTrail(); onDone&&onDone(); return; }
+    G.rR += srD; G.rC += scD; moved++;
+    G.trail.add(`${G.rR},${G.rC}`);
+    robot.style.top = (G.rR*cs)+'px';
+    robot.style.left = (G.rC*cs)+'px';
+    robot.classList.add('moving');
+    refreshTrail();
+    setTimeout(()=>{ robot.classList.remove('moving'); moveOne(); }, 280);
+  }
+  moveOne();
+}
+
+function refreshTrail(){
+  const L = LEVELS[G.lvl];
+  for(let r=0;r<L.rows;r++){
+    for(let c=0;c<L.cols;c++){
+      const cell = document.getElementById(`cell-${r}-${c}`);
+      if(!cell) continue;
+      const isEnd = r===L.end.r && c===L.end.c;
+      const isTrail = G.trail.has(`${r},${c}`);
+      const isWall = !L.grid[r][c];
+      if(!isEnd) cell.className = `cell ${isWall?'wall':isTrail?'trail':'path'}`;
+    }
+  }
+}
+
+/* ═══════════════════════════════════
+   FEEDBACK & CONTINUE
+═══════════════════════════════════ */
+function showFeedback(ok, msg){
+  const fb = document.getElementById('feedback');
+  fb.innerHTML = `<div class="feedback ${ok?'ok':'err'}">
+    <div class="feedback-icon">${ok?'🎉':'❌'}</div>
+    <div class="feedback-body">
+      <div>${ok?'صحيح! +'+Math.max(50,100-G.wrongsThisStep*20)+' نقطة':'إجابة خاطئة!'}</div>
+      <div class="feedback-expl">${msg}</div>
+    </div>
+  </div>`;
+}
+
+function showContinue(){
+  const btn = document.getElementById('btn-cont');
+  const L = LEVELS[G.lvl];
+  const isLast = G.step >= L.steps.length-1;
+  const isLastLevel = G.lvl >= LEVELS.length-1;
+  btn.textContent = isLast?(isLastLevel?'🎓 استلام الشهادة!':'🏆 إكمال المستوى!'):'⬅ الخطوة التالية';
+  btn.className = 'btn-cont show';
+}
+
+function nextStep(){
+  const L = LEVELS[G.lvl];
+  if(G.step >= L.steps.length-1){
+    // Level done
+    levelComplete();
+  } else {
+    G.step++;
+    renderMissionCard();
+    renderQuestion();
+    G.wrongsThisStep = 0;
+  }
+}
+
+/* ═══════════════════════════════════
+   LEVEL / GAME COMPLETE
+═══════════════════════════════════ */
+function levelComplete(){
+  const isLast = G.lvl >= LEVELS.length-1;
+  G.score += 500;
+  updateStats();
+  confetti();
+
+  const stars = G.lives===3?3:G.lives===2?2:1;
+  const ov = document.getElementById('ov');
+  const card = document.getElementById('ov-card');
+  ov.style.display='flex';
+
+  // Send score to parent platform
+  if(window.parent && window.parent !== window){
+    window.parent.postMessage({type:'GAME_WIN', game:'maze', score:G.score}, '*');
+  }
+  if(isLast){
+    card.innerHTML=`
+      <div class="ov-icon">🎓</div>
+      <div class="ov-title" style="color:#ffd200">مبروك! أتممت جميع المستويات</div>
+      <div class="stars-row">${'<div class="star-anim">⭐</div>'.repeat(stars)}</div>
+      <div class="ov-sub">
+        أتقنت برمجة الروبوت كاملاً!<br>
+        <strong style="color:#00e5ff">مجموع النقاط: ${G.score}</strong><br><br>
+        Drive Forward • Turn Right/Left<br>
+        Repeat • While • If/Else<br>
+        Variables • Sensors
+      </div>
+      <button class="ov-btn" onclick="restartGame()">🔄 العب مرة أخرى</button>`;
+  } else {
+    card.innerHTML=`
+      <div class="ov-icon">🏆</div>
+      <div class="ov-title" style="color:${LEVELS[G.lvl].color}">المستوى مكتمل!</div>
+      <div class="stars-row">${'<div class="star-anim">⭐</div>'.repeat(stars)}</div>
+      <div class="ov-sub">${LEVELS[G.lvl].name}<br>+500 نقطة مكافأة!</div>
+      <button class="ov-btn" onclick="nextLevel()">⬅ المستوى التالي</button>
+      <button class="ov-btn sec" onclick="restartGame()">🔄 من البداية</button>`;
+  }
+}
+
+function gameOver(){
+  const ov = document.getElementById('ov');
+  const card = document.getElementById('ov-card');
+  ov.style.display='flex';
+  card.innerHTML=`
+    <div class="ov-icon">💔</div>
+    <div class="ov-title" style="color:#ff2244">انتهت المحاولات!</div>
+    <div class="ov-sub">لا تستسلم! راجع المحتوى وحاول مجدداً 💪</div>
+    <button class="ov-btn" onclick="restartLevel()">🔄 أعد المستوى</button>
+    <button class="ov-btn sec" onclick="restartGame()">🏠 من البداية</button>`;
+}
+
+function nextLevel(){
+  G.lvl++;
+  G.lives = 3;
+  G.streak = 0;
+  document.getElementById('ov').style.display='none';
+  initLevel();
+}
+
+function restartLevel(){
+  G.lives = 3;
+  G.streak = 0;
+  document.getElementById('ov').style.display='none';
+  initLevel();
+}
+
+function restartGame(){
+  G = {lvl:0,step:0,rR:0,rC:0,lives:3,score:0,streak:0,wrongsThisStep:0,answered:false,collectedCode:[],trail:new Set(),moving:false};
+  document.getElementById('ov').style.display='none';
+  initLevel();
+}
+
+/* ═══════════════════════════════════
+   STREAK
+═══════════════════════════════════ */
+function showStreak(){
+  const b = document.getElementById('streak-badge');
+  b.textContent = `🔥 ${G.streak} إجابات متتالية صحيحة!`;
+  b.classList.add('show');
+  setTimeout(()=>b.classList.remove('show'),2000);
+}
+
+/* ═══════════════════════════════════
+   CONFETTI
+═══════════════════════════════════ */
+function confetti(){
+  const w = document.createElement('div');
+  w.className='confetti-wrap';
+  document.body.appendChild(w);
+  const cols=['#00e5ff','#ff6500','#00e676','#ffd200','#8c52ff','#ff2244'];
+  for(let i=0;i<90;i++){
+    const p=document.createElement('div');
+    p.className='cp';
+    const s=6+Math.random()*10;
+    p.style.cssText=`left:${Math.random()*100}%;top:-12px;width:${s}px;height:${s}px;background:${cols[~~(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'2px'};animation:fall ${1.4+Math.random()*2}s ${Math.random()*.6}s linear forwards;transform:rotate(${Math.random()*360}deg);`;
+    w.appendChild(p);
+  }
+  setTimeout(()=>w.remove(),4000);
+}
+
+/* ═══════════════════════════════════
+   INIT
+═══════════════════════════════════ */
+initLevel();
+</script>
+</body>
+</html>

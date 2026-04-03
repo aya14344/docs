@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>قائد الروبوت - Robot Commander</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #03060f;
+    --panel: #0f1c35;
+    --panel2: #142240;
+    --border: #1e3060;
+    --cyan: #00d4ff;
+    --orange: #ff6d00;
+    --green: #00e676;
+    --red: #ff1744;
+    --yellow: #ffd600;
+    --purple: #7c4dff;
+    --text: #e8f0ff;
+    --sub: #6080a8;
+    --glow-c: 0 0 18px #00e5ff88;
+    --glow-o: 0 0 18px #ff6d0088;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Tajawal', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- Stars BG ---- */
+  #stars-canvas {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    pointer-events:none; z-index:0;
+  }
+
+  /* ---- Wrapper ---- */
+  #app {
+    position: relative; z-index:1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+  }
+
+  /* ---- Header ---- */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 30px #00e5ff18;
+  }
+  .logo { display:flex; align-items:center; gap:12px; }
+  .logo-icon { font-size:32px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  .logo-text h1 { font-size:18px; font-weight:900; color:var(--cyan); letter-spacing:1px; }
+  .logo-text p { font-size:12px; color:var(--sub); }
+  .score-box {
+    display:flex; gap:16px;
+  }
+  .score-item {
+    text-align:center;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+    min-width: 70px;
+  }
+  .score-item .val { font-size:22px; font-weight:900; color:var(--yellow); }
+  .score-item .lbl { font-size:10px; color:var(--sub); }
+
+  /* ---- Mission Progress ---- */
+  .mission-nav {
+    display: flex; gap: 6px; margin-bottom:20px;
+    justify-content: center;
+  }
+  .mission-dot {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--panel);
+    display: flex; align-items:center; justify-content:center;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .mission-dot.done { background: var(--green); border-color: var(--green); color:#000; box-shadow:0 0 12px #00e67688; }
+  .mission-dot.active { background: var(--cyan); border-color:var(--cyan); color:#000; box-shadow: var(--glow-c); transform:scale(1.1); }
+  .mission-dot.locked { opacity:0.4; cursor:not-allowed; }
+  .mission-line {
+    flex:1; height:2px; margin-top:17px;
+    background: var(--border); border-radius:2px;
+    max-width:40px;
+  }
+  .mission-line.done { background: var(--green); }
+
+  /* ---- Arena ---- */
+  .arena {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 40px #00e5ff10;
+    position:relative;
+    overflow: hidden;
+  }
+  .arena::before {
+    content:'';
+    position:absolute; top:0;left:0;right:0; height:3px;
+    background: linear-gradient(90deg, var(--cyan), var(--purple), var(--orange));
+  }
+
+  /* Mission Header */
+  .mission-header {
+    display:flex; align-items:center; gap:16px; margin-bottom:20px;
+  }
+  .mission-badge {
+    width:56px; height:56px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:28px;
+    background: linear-gradient(135deg, var(--cyan)22, var(--purple)22);
+    border: 1px solid var(--cyan)44;
+    flex-shrink:0;
+  }
+  .mission-info h2 { font-size:20px; font-weight:900; color:var(--cyan); }
+  .mission-info p { font-size:13px; color:var(--sub); margin-top:4px; }
+
+  /* Progress bar */
+  .prog-wrap {
+    background: var(--panel2);
+    border-radius:10px; height:10px;
+    margin-bottom:24px; overflow:hidden;
+    border: 1px solid var(--border);
+  }
+  .prog-fill {
+    height:100%; border-radius:10px;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    box-shadow: var(--glow-c);
+  }
+
+  /* ---- Question Card ---- */
+  .q-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+    animation: slideIn 0.4s ease;
+  }
+  @keyframes slideIn {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .q-meta {
+    display:flex; align-items:center; gap:8px; margin-bottom:14px;
+  }
+  .q-num {
+    background: var(--cyan); color:#000;
+    border-radius:8px; padding:3px 10px;
+    font-size:12px; font-weight:800;
+  }
+  .q-type {
+    font-size:11px; color:var(--sub);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px; padding:3px 8px;
+  }
+  .q-text {
+    font-size:17px; font-weight:700;
+    line-height: 1.6;
+    margin-bottom: 6px;
+  }
+  .q-hint {
+    font-size:12px; color:var(--sub);
+    margin-bottom:20px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-radius:8px;
+    border-right: 3px solid var(--cyan);
+  }
+
+  /* ---- Options ---- */
+  .options { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .options.single-col { grid-template-columns: 1fr; }
+  .opt {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size:15px; font-weight:600;
+    text-align: right;
+    display:flex; align-items:center; gap:10px;
+    position:relative; overflow:hidden;
+  }
+  .opt::before {
+    content:'';
+    position:absolute; inset:0;
+    background: var(--cyan);
+    opacity:0; transition:opacity 0.2s;
+  }
+  .opt:hover:not(.disabled) { border-color:var(--cyan); transform:translateY(-2px); box-shadow:var(--glow-c); }
+  .opt:hover:not(.disabled)::before { opacity:0.06; }
+  .opt.correct { border-color:var(--green)!important; background:#00e67611; box-shadow: 0 0 20px #00e67644; }
+  .opt.wrong { border-color:var(--red)!important; background:#ff174411; box-shadow: 0 0 20px #ff174444; }
+  .opt.disabled { cursor:not-allowed; }
+  .opt-letter {
+    width:30px; height:30px; border-radius:8px;
+    background: var(--panel2); border: 1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:800; color:var(--sub);
+    flex-shrink:0;
+  }
+  .opt.correct .opt-letter { background:var(--green); border-color:var(--green); color:#000; }
+  .opt.wrong .opt-letter { background:var(--red); border-color:var(--red); color:#fff; }
+
+  /* ---- Number Input ---- */
+  .num-input-wrap { display:flex; gap:12px; align-items:center; }
+  .num-input {
+    flex:1; background:var(--panel); border:2px solid var(--border);
+    border-radius:12px; padding:14px 18px;
+    color:var(--text); font-family:'Tajawal',sans-serif;
+    font-size:20px; font-weight:700; text-align:center;
+    outline:none; transition:all 0.2s;
+  }
+  .num-input:focus { border-color:var(--cyan); box-shadow:var(--glow-c); }
+  .num-input.correct { border-color:var(--green)!important; color:var(--green); }
+  .num-input.wrong { border-color:var(--red)!important; color:var(--red); }
+  .num-submit {
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color:#000; font-family:'Tajawal',sans-serif;
+    font-size:15px; font-weight:800;
+    border:none; border-radius:12px;
+    padding:14px 24px; cursor:pointer;
+    transition:all 0.2s;
+  }
+  .num-submit:hover { transform:scale(1.05); box-shadow:var(--glow-c); }
+  .num-submit:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+  /* ---- Feedback Banner ---- */
+  .feedback {
+    border-radius:12px; padding:16px 20px;
+    display:flex; align-items:center; gap:12px;
+    margin-top:16px; font-size:15px; font-weight:700;
+    animation: slideIn 0.3s ease;
+  }
+  .feedback.correct { background:#00e67615; border:1px solid var(--green); color:var(--green); }
+  .feedback.wrong { background:#ff174415; border:1px solid var(--red); color:var(--red); }
+  .feedback-icon { font-size:24px; }
+  .feedback-body {}
+  .feedback-expl { font-size:13px; font-weight:400; color:var(--text); margin-top:4px; }
+
+  /* ---- Continue Button ---- */
+  .btn-continue {
+    width:100%; padding:16px;
+    background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%);
+    color:#000; font-family:'Tajawal',sans-serif;
+    font-size:17px; font-weight:900;
+    border:none; border-radius:12px; cursor:pointer;
+    transition:all 0.3s; margin-top:16px;
+    display:none; letter-spacing:0.5px;
+  }
+  .btn-continue:hover { transform:translateY(-2px); box-shadow:0 8px 30px #00e5ff44; }
+  .btn-continue.visible { display:block; animation:slideIn 0.3s ease; }
+
+  /* ---- Robot Simulator ---- */
+  .robot-sim {
+    background: #060d1f;
+    border: 1px solid var(--border);
+    border-radius:16px; overflow:hidden;
+    margin-bottom:20px; position:relative;
+  }
+  .sim-header {
+    background:var(--panel); padding:12px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid var(--border);
+  }
+  .sim-title { font-size:13px; font-weight:700; color:var(--cyan); }
+  .sim-status {
+    font-size:11px; padding:4px 10px; border-radius:20px;
+    background:var(--panel2); border:1px solid var(--border); color:var(--sub);
+  }
+  .sim-status.running { color:var(--green); border-color:var(--green); animation: pulse 1s ease infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .grid-wrap {
+    width:100%; aspect-ratio:2/1; position:relative;
+    background-image:
+      linear-gradient(#1e3a6e22 1px, transparent 1px),
+      linear-gradient(90deg, #1e3a6e22 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .robot-sprite {
+    position:absolute;
+    font-size:28px; line-height:1;
+    transition: all 0.6s cubic-bezier(.4,0,.2,1);
+    filter: drop-shadow(0 0 10px #00e5ff);
+  }
+  .path-line {
+    position:absolute; background:var(--cyan);
+    opacity:0.4; border-radius:2px;
+    transition:all 0.3s;
+  }
+  .trail-dot {
+    position:absolute; width:6px; height:6px;
+    background:var(--cyan); border-radius:50%;
+    opacity:0.5; transform:translate(-3px,-3px);
+  }
+
+  /* ---- Code Blocks Visual ---- */
+  .code-display {
+    background:var(--panel2); border:1px solid var(--border);
+    border-radius:16px; padding:16px; margin-bottom:20px;
+  }
+  .code-title { font-size:12px; color:var(--sub); margin-bottom:12px; display:flex;align-items:center;gap:6px; }
+  .code-title::before { content:''; width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green); }
+  .blocks-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .block {
+    padding:7px 14px; border-radius:8px;
+    font-size:13px; font-weight:700;
+    display:flex; align-items:center; gap:6px;
+    animation:blockPop 0.3s ease;
+  }
+  @keyframes blockPop { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+  .block.drive { background:#0d47a1; border:1px solid #1565c0; color:#90caf9; }
+  .block.turn { background:#4a148c; border:1px solid #6a1b9a; color:#ce93d8; }
+  .block.look { background:#e65100; border:1px solid #f57c00; color:#ffcc80; }
+  .block.control { background:#1b5e20; border:1px solid #2e7d32; color:#a5d6a7; }
+  .block.var { background:#01579b; border:1px solid #0277bd; color:#81d4fa; }
+  .block.sense { background:#880e4f; border:1px solid #ad1457; color:#f48fb1; }
+  .block.op { background:#33691e; border:1px solid #558b2f; color:#c5e1a5; }
+
+  /* ---- Win / Complete Screens ---- */
+  .mission-complete {
+    text-align:center; padding:40px 20px;
+    animation:slideIn 0.5s ease;
+  }
+  .complete-trophy { font-size:80px; animation:bounce 0.5s ease; margin-bottom:16px; }
+  @keyframes bounce {
+    0%{transform:scale(0)} 60%{transform:scale(1.2)} 100%{transform:scale(1)}
+  }
+  .complete-title { font-size:28px; font-weight:900; color:var(--cyan); margin-bottom:8px; }
+  .complete-sub { font-size:16px; color:var(--sub); margin-bottom:24px; }
+  .stars-row { display:flex; justify-content:center; gap:8px; margin-bottom:24px; }
+  .star { font-size:36px; animation:starPop 0.3s ease both; }
+  .star:nth-child(2){animation-delay:0.1s}
+  .star:nth-child(3){animation-delay:0.2s}
+  @keyframes starPop{from{transform:scale(0)rotate(-30deg);opacity:0}to{transform:scale(1)rotate(0);opacity:1}}
+
+  .btn-next-mission {
+    background:linear-gradient(135deg,var(--orange),var(--yellow));
+    color:#000; font-family:'Tajawal',sans-serif;
+    font-size:18px; font-weight:900;
+    border:none; border-radius:14px;
+    padding:18px 48px; cursor:pointer;
+    transition:all 0.3s; display:inline-block;
+    box-shadow:0 4px 24px #ff6d0055;
+  }
+  .btn-next-mission:hover { transform:scale(1.05) translateY(-2px); box-shadow:0 8px 32px #ff6d0077; }
+
+  /* ---- Final Win ---- */
+  .final-win { text-align:center; padding:40px 20px; }
+  .final-icon { font-size:100px; animation:float 2s ease infinite; }
+  .final-title { font-size:32px; font-weight:900; margin:16px 0 8px; }
+  .final-title span { color:var(--cyan); }
+  .cert-box {
+    background:var(--panel2); border:2px solid var(--cyan);
+    border-radius:20px; padding:28px;
+    margin:24px 0; box-shadow:var(--glow-c);
+  }
+  .cert-label { font-size:12px; color:var(--sub); text-transform:uppercase; letter-spacing:2px; }
+  .cert-name { font-size:24px; font-weight:900; color:var(--yellow); margin:8px 0; }
+  .cert-text { font-size:14px; color:var(--text); line-height:1.8; }
+  .badges-row { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:20px; }
+  .badge-item {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:12px; padding:12px 16px; text-align:center;
+    font-size:11px; color:var(--sub); min-width:80px;
+  }
+  .badge-item .badge-icon { font-size:28px; display:block; margin-bottom:4px; }
+
+  /* Confetti */
+  .confetti { position:fixed; top:0; left:0; width:100%;height:100%;pointer-events:none;z-index:100; }
+  .confetti-piece {
+    position:absolute; width:10px;height:10px;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform:translateY(110vh) rotate(720deg); opacity:0; }
+  }
+
+  /* ---- Responsive ---- */
+  @media(max-width:600px){
+    .options { grid-template-columns:1fr; }
+    .score-box { gap:8px; }
+    .score-item { padding:6px 10px; min-width:55px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<div id="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🤖</div>
+      <div class="logo-text">
+        <h1>قائد الروبوت</h1>
+        <p>VEXcode VR Training Academy</p>
+      </div>
+    </div>
+    <div class="score-box">
+      <div class="score-item">
+        <div class="val" id="score-nq">0</div>
+        <div class="lbl">نقاط</div>
+      </div>
+      <div class="score-item">
+        <div class="val" id="score-stars">⭐0</div>
+        <div class="lbl">نجوم</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Nav -->
+  <div class="mission-nav" id="mission-nav"></div>
+
+  <!-- Arena -->
+  <div class="arena" id="arena">
+    <!-- Content injected by JS -->
+  </div>
+</div>
+
+<script>
+/* ===================== STARS ===================== */
+const c = document.getElementById('stars-canvas');
+const ctx = c.getContext('2d');
+let stars = [];
+function resizeCanvas(){c.width=window.innerWidth;c.height=window.innerHeight;stars=Array.from({length:160},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+0.3,a:Math.random(),da:Math.random()*0.01}));}
+resizeCanvas(); window.addEventListener('resize',resizeCanvas);
+function animStars(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(s=>{s.a+=s.da;if(s.a>1||s.a<0)s.da*=-1;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(160,200,255,${s.a})`;ctx.fill();});requestAnimationFrame(animStars);}
+animStars();
+
+/* ===================== GAME DATA ===================== */
+const missions = [
+  {
+    id:0, icon:'🚀', color:'#00e5ff',
+    title:'مهمة ١: بيئة VEXcode VR',
+    desc:'تعرّف على واجهة البرنامج وأدوات التحكم في الروبوت',
+    code_story: ['when_started','set_drive_velocity_100','set_turn_velocity_100'],
+    questions:[
+      {
+        type:'mcq',
+        q:'من أين تختار خريطة العمل لبدء نشاط جديد في موقع VEXcode VR؟',
+        hint:'🗺️ فكّر في القائمة اللي بتختار منها بيئة الروبوت',
+        opts:['File','Select Playground','My Blocks','Tutorials'],
+        ans:1,
+        expl:'نذهب إلى "Select Playground" لاختيار نشاط من قائمة الأنشطة المتاحة. في الأعلى أنشطة premium وفي الأسفل أنشطة مجانية!'
+      },
+      {
+        type:'mcq',
+        q:'أي قائمة نستخدمها لتحديد سرعة الروبوت وقدرة دفعه؟',
+        hint:'⚡ تفكر في القائمة الخاصة بحركة الروبوت ونظام دفعه',
+        opts:['Looks','Control','DriveTrain','Variables'],
+        ans:2,
+        expl:'قائمة DriveTrain هي نظام الدفع والسرعة - منها نحدد set drive velocity وset turn velocity لضبط سرعة الروبوت!'
+      },
+      {
+        type:'mcq',
+        q:'ماذا تفعل قائمة "Control" في برمجة الروبوت؟',
+        hint:'🔁 فكّر في التكرار والشروط والانتظار',
+        opts:['تحدد ألوان القلم','تتحكم في الحركة والتكرار والشروط','تعرض قيم المتغيرات','تختار الخريطة'],
+        ans:1,
+        expl:'قائمة Control للتحكم في الروبوت: مثل Repeat (تكرار)، Repeat Until، If/Else للشروط، و Wait للانتظار!'
+      },
+    ]
+  },
+  {
+    id:1, icon:'🟦', color:'#7c4dff',
+    title:'مهمة ٢: رسم الأشكال الهندسية',
+    desc:'برمج الروبوت ليرسم المربعات والمثلثات والأشكال المختلفة',
+    code_story:['move_pen_down','set_pen_color_blue','drive_forward_400','turn_right_90'],
+    questions:[
+      {
+        type:'number',
+        q:'لرسم مربع بالروبوت، كم درجة يجب أن يلتف الروبوت في كل زاوية؟',
+        hint:'◻️ المربع له 4 زوايا متساوية، ومجموع زوايا المضلع الخارجية = 360 درجة',
+        ans:'90',
+        expl:'زاوية دوران الروبوت = 360 ÷ 4 = 90 درجة في كل زاوية! الأشكال الخارجية دائماً 360 مقسومة على عدد الأضلاع.'
+      },
+      {
+        type:'mcq',
+        q:'لاختصار رسم المربع (4 أضلاع)، أي أمر يساعدنا على تكرار خطوات القلم؟',
+        hint:'🔁 بدل ما نكرر نفس الكود 4 مرات يدوياً، نستخدم...',
+        opts:['Move Pen Down','Drive Forward','Repeat من Control','Set Pen Color'],
+        ans:2,
+        expl:'بلوك Repeat من قائمة Control يكرر الخطوات! نضع drive forward وturn right بداخله ونحدد 4 مرات للمربع. هذا اختصار رائع!'
+      },
+      {
+        type:'number',
+        q:'الشكل الخماسي له 5 أضلاع. كم درجة يلتف الروبوت في كل زاوية؟',
+        hint:'🔢 استخدم نفس المعادلة: 360 ÷ عدد الأضلاع',
+        ans:'72',
+        expl:'360 ÷ 5 = 72 درجة! وفي الكود نكتب: Turn Right 360/5 ونترك الروبوت يحسبها بنفسه عبر Operator!'
+      },
+    ]
+  },
+  {
+    id:2, icon:'📐', color:'#ff6d00',
+    title:'مهمة ٣: مقتفي الأشكال Shape Tracer',
+    desc:'استخدم الزوايا الهندسية لإتقان رسم المثلثات والأشكال المعقدة',
+    code_story:['move_pen_down','drive_forward_500','turn_right_135','drive_forward_sqrt'],
+    questions:[
+      {
+        type:'number',
+        q:'مجموع زوايا المثلث الداخلية = ؟ درجة',
+        hint:'△ قانون أساسي في الهندسة',
+        ans:'180',
+        expl:'مجموع زوايا أي مثلث = 180 درجة! وفي المثلث قائم الزاوية: 90 + 45 + 45 = 180'
+      },
+      {
+        type:'mcq',
+        q:'في المثلث متساوي الأضلاع، كل زاوية داخلية تساوي؟',
+        hint:'◺ المثلث متساوي الأضلاع: 180 ÷ 3 زوايا متساوية',
+        opts:['45 درجة','60 درجة','90 درجة','72 درجة'],
+        ans:1,
+        expl:'180 ÷ 3 = 60 درجة لكل زاوية! أما زاوية دوران الروبوت الخارجية = 180 - 60 = 120 درجة'
+      },
+      {
+        type:'mcq',
+        q:'لإيجاد طول الضلع الثالث في مثلث قائم الزاوية، نستخدم...',
+        hint:'📐 قانون رياضي شهير يربط أضلاع المثلث القائم',
+        opts:['قانون الجمع البسيط','نظرية فيثاغورس وأمر sqrt','قسمة الأضلاع على 2','قانون الزوايا المتبادلة'],
+        ans:1,
+        expl:'نظرية فيثاغورس! الضلع = sqrt(500²+500²). في VEXcode نستخدم أمر sqrt من Operators ونضع بداخله: 500*500 + 500*500'
+      },
+    ]
+  },
+  {
+    id:3, icon:'🧩', color:'#00e676',
+    title:'مهمة ٤: متاهة الجدار Wall Maze',
+    desc:'استخدم المتغيرات لحل المتاهة وتوجيه الروبوت بذكاء',
+    code_story:['make_variable_distance','set_distance_250','drive_forward_distX1','turn_left_90'],
+    questions:[
+      {
+        type:'mcq',
+        q:'ما هي المتغيرات Variables وما وظيفتها في برمجة الروبوت؟',
+        hint:'💾 فكّر في طريقة حفظ القيم للاستخدام لاحقاً',
+        opts:['أشكال رسومية للعرض','مربعات على الخريطة','حاويات لحفظ القيم وإعادة استخدامها','أوامر تحريك مباشرة'],
+        ans:2,
+        expl:'المتغيرات Variables حاويات لحفظ القيم! مثلاً: Variable "Distance = 250" ونستخدمها بضربها في عدد المربعات. أنشئها من Make a Variable!'
+      },
+      {
+        type:'number',
+        q:'إذا كانت قيمة المتغير Distance = 250، وأراد الروبوت التحرك 3 مربعات، فما المسافة الكلية؟',
+        hint:'🧮 المسافة × عدد المربعات',
+        ans:'750',
+        expl:'250 × 3 = 750! في الكود نكتب: drive forward (Distance × 3) باستخدام علامة الضرب من Operators'
+      },
+      {
+        type:'mcq',
+        q:'في نشاط Wall Maze، لماذا نضرب Distance في 1 عند التحرك مربعاً واحداً؟',
+        hint:'🤔 ما الفرق بين التحرك مربع واحد أو أكثر؟',
+        opts:['لأن الروبوت لا يفهم الأرقام مباشرة','عشان نستخدم المتغير بشكل موحد ونغيّر الرقم حسب المسافة المطلوبة','لأن الضرب في 1 يزيد السرعة','لا يوجد سبب، يمكن كتابة 250 مباشرة دائماً'],
+        ans:1,
+        expl:'الفكرة الذكية: نستخدم Variable × عدد المربعات! مربع واحد = Distance×1، ثلاثة مربعات = Distance×3. هكذا الكود يصبح مرن وقابل للتعديل!'
+      },
+    ]
+  },
+  {
+    id:4, icon:'🌈', color:'#ff1744',
+    title:'مهمة ٥: كاشف الألوان Line Detector',
+    desc:'استخدم حساسات الروبوت لاكتشاف وعدّ الألوان المختلفة',
+    code_story:['repeat_until_left_bumper','if_down_eye_brightness_10','wait_until_brightness_90','change_var_by_1'],
+    questions:[
+      {
+        type:'mcq',
+        q:'أي حساس يستخدمه الروبوت للكشف عن الألوان والخطوط على الأرض؟',
+        hint:'👁️ يوجد عينان في الروبوت، واحدة للأمام وأخرى للأسفل',
+        opts:['Front Eye (العين الأمامية)','Left Bumper','Down Eye (العين السفلية)','Front Distance'],
+        ans:2,
+        expl:'Down Eye = العين السفلية! تكتشف الألوان والخطوط على سطح الخريطة. أما Front Eye فتستخدم لاكتشاف الجدران والعوائق الأمامية!'
+      },
+      {
+        type:'mcq',
+        q:'في كود Line Detector: إذا كانت Down Eye Brightness < 10 فهذا يعني...؟',
+        hint:'💡 Brightness = درجة السطوع: اللون الأسود = سطوع منخفض جداً',
+        opts:['الروبوت وصل للنهاية','اكتُشف خط أسود! (السطوع منخفض = لون داكن)','البطارية منخفضة','الروبوت خارج الخريطة'],
+        ans:1,
+        expl:'اللون الأسود = Brightness < 10 (سطوع منخفض جداً). الروبوت ينتظر حتى يصبح > 90 ثم يحسب: Change num_black_lines by 1 لعدّ الخط!'
+      },
+      {
+        type:'mcq',
+        q:'لعدّ الخطوط الخضراء والحمراء والزرقاء، ماذا نحتاج لكل لون؟',
+        hint:'🎨 كل لون يحتاج أداة منفصلة لحفظ عدده',
+        opts:['حساس واحد يكفي للكل','متغير (Variable) منفصل لكل لون + جملة If لكل لون','أمر Repeat فقط','تغيير سرعة الروبوت لكل لون'],
+        ans:1,
+        expl:'لكل لون: Variable منفصل (green, red, blue) + جملة If لكتشافه! ثم المجموع الكلي = green + red + blue باستخدام علامة الجمع من Operators'
+      },
+    ]
+  },
+  {
+    id:5, icon:'🌀', color:'#ffd600',
+    title:'مهمة ٦: المتاهة الديناميكية Dynamic Wall Maze',
+    desc:'اكتب كوداً ذكياً واحداً يحل جميع أشكال المتاهة!',
+    code_story:['turn_right_90','while_not_down_eye_red','if_front_distance_260','drive_forward_250','else_turn_left_90'],
+    questions:[
+      {
+        type:'mcq',
+        q:'ماذا يعني "Dynamic" في نشاط Dynamic Wall Maze؟',
+        hint:'🔄 ما الذي يتغير في كل مرة تفتح فيها النشاط؟',
+        opts:['الروبوت يتحرك تلقائياً بدون كود','المتاهة تتغير شكلها في كل مرة نضغط Refresh','الألوان تتغير تلقائياً','سرعة الروبوت تتغير'],
+        ans:1,
+        expl:'Dynamic = ديناميكي = يتغير! في كل Refresh تظهر متاهة مختلفة. لذلك نكتب كوداً ذكياً واحداً يعمل مع جميع الأشكال!'
+      },
+      {
+        type:'mcq',
+        q:'الروبوت يستخدم شرط: "طالما لم تكتشف العين السفلية اللون الأحمر"، هذا يعني...؟',
+        hint:'🔴 اللون الأحمر في المتاهة يشير إلى شيء مهم',
+        opts:['الروبوت يتوقف فوراً عند أي لون','اللون الأحمر = نهاية المتاهة، الروبوت يستمر حتى يصل إليه','الروبوت يلتف يساراً دائماً','الروبوت يسرع عند الأحمر'],
+        ans:1,
+        expl:'While NOT DownEye detect red = طالما لم نصل للنهاية، استمر في البحث! اللون الأحمر هو هدف المتاهة، والروبوت يستكشف تلقائياً حتى يجده!'
+      },
+      {
+        type:'mcq',
+        q:'قاعدة حل المتاهة: إذا كانت المسافة الأمامية > 260mm، يتحرك للأمام ويلتف يميناً. وإذا كانت أقل من 260؟',
+        hint:'🧱 أقل من 260mm = هناك جدار قريب جداً!',
+        opts:['يتوقف ويوقف المشروع','يلتف يساراً 90 درجة للبحث عن طريق آخر','يتحرك للخلف','يزيد سرعته'],
+        ans:1,
+        expl:'الكود الذكي: if distance > 260 → تقدم + التف يميناً / else → التف يساراً! الروبوت يحسب المسافات باستمرار ويجد طريقه وحده!'
+      },
+    ]
+  }
+];
+
+/* Code block labels */
+const blockLabels = {
+  when_started:'▶ When Started',
+  set_drive_velocity_100:'⚡ Drive Velocity 100%',
+  set_turn_velocity_100:'↩️ Turn Velocity 100%',
+  move_pen_down:'✏️ Move Pen Down',
+  set_pen_color_blue:'🔵 Set Pen Blue',
+  drive_forward_400:'➡️ Drive Forward 400',
+  turn_right_90:'↩ Turn Right 90°',
+  drive_forward_500:'➡️ Drive Forward 500',
+  turn_right_135:'↩ Turn Right 135°',
+  drive_forward_sqrt:'➡️ Drive Forward √(500²+500²)',
+  make_variable_distance:'📦 Make Variable "Distance"',
+  set_distance_250:'= Distance = 250',
+  drive_forward_distX1:'➡️ Forward Distance × 1',
+  turn_left_90:'↪ Turn Left 90°',
+  repeat_until_left_bumper:'🔁 Repeat Until Left Bumper',
+  if_down_eye_brightness_10:'❓ If Down Eye Brightness < 10',
+  wait_until_brightness_90:'⏳ Wait Until Brightness > 90',
+  change_var_by_1:'➕ Change Variable by 1',
+  turn_right_90_start:'↩ Turn Right 90°',
+  while_not_down_eye_red:'🔁 While NOT Down Eye Red',
+  if_front_distance_260:'❓ If Front Distance > 260mm',
+  drive_forward_250:'➡️ Drive Forward 250',
+  else_turn_left_90:'↪ Else: Turn Left 90°',
+};
+const blockClass = {
+  when_started:'control',drive_forward_400:'drive',drive_forward_500:'drive',drive_forward_sqrt:'drive',drive_forward_distX1:'drive',drive_forward_250:'drive',
+  set_drive_velocity_100:'drive',set_turn_velocity_100:'drive',
+  turn_right_90:'turn',turn_right_135:'turn',turn_left_90:'turn',turn_right_90_start:'turn',else_turn_left_90:'turn',
+  move_pen_down:'look',set_pen_color_blue:'look',
+  make_variable_distance:'var',set_distance_250:'var',change_var_by_1:'var',
+  repeat_until_left_bumper:'control',while_not_down_eye_red:'control',if_down_eye_brightness_10:'control',if_front_distance_260:'control',
+  wait_until_brightness_90:'sense',
+};
+
+/* ===================== GAME STATE ===================== */
+let state = {
+  mission: 0,
+  question: 0,
+  score: 0,
+  stars: 0,
+  answered: false,
+  streak: 0,
+  missionDone: [],
+};
+
+function updateHeader(){
+  document.getElementById('score-nq').textContent = state.score;
+  document.getElementById('score-stars').textContent = '⭐'+state.stars;
+}
+
+/* ===================== MISSION NAV ===================== */
+function renderNav(){
+  const nav = document.getElementById('mission-nav');
+  nav.innerHTML='';
+  missions.forEach((m,i)=>{
+    if(i>0){
+      const line = document.createElement('div');
+      line.className='mission-line'+(state.missionDone.includes(i-1)?' done':'');
+      nav.appendChild(line);
+    }
+    const dot = document.createElement('div');
+    dot.className='mission-dot'+(state.missionDone.includes(i)?' done':i===state.mission?' active':i>state.mission?' locked':'');
+    dot.textContent = state.missionDone.includes(i)?'✓':(i+1);
+    dot.title = m.title;
+    nav.appendChild(dot);
+  });
+}
+
+/* ===================== RENDER MISSION ===================== */
+function renderMission(){
+  const m = missions[state.mission];
+  const q = m.questions[state.question];
+  const arena = document.getElementById('arena');
+
+  // Code display
+  const codeBlocks = m.code_story.map(k=>`<div class="block ${blockClass[k]||'drive'}">${blockLabels[k]||k}</div>`).join('');
+
+  // Robot grid simple animation state
+  const robotPos = {x:8,y:50};
+
+  arena.innerHTML=`
+    <div class="mission-header">
+      <div class="mission-badge" style="border-color:${m.color}44;background:${m.color}18">${m.icon}</div>
+      <div class="mission-info">
+        <h2 style="color:${m.color}">${m.title}</h2>
+        <p>${m.desc}</p>
+      </div>
+    </div>
+
+    <div class="prog-wrap">
+      <div class="prog-fill" id="prog-fill" style="width:${(state.question/m.questions.length)*100}%;background:linear-gradient(90deg,${m.color},#7c4dff)"></div>
+    </div>
+
+    <div class="robot-sim">
+      <div class="sim-header">
+        <span class="sim-title">🖥️ محاكي VEXcode VR</span>
+        <span class="sim-status" id="sim-status">جاهز</span>
+      </div>
+      <div class="grid-wrap" id="grid-wrap">
+        <div class="robot-sprite" id="robot-sprite" style="left:${robotPos.x}%;top:${robotPos.y}%">🤖</div>
+      </div>
+    </div>
+
+    <div class="code-display">
+      <div class="code-title">كود المهمة الحالية</div>
+      <div class="blocks-row" id="blocks-row">${codeBlocks}</div>
+    </div>
+
+    ${renderQuestion(q)}
+  `;
+
+  animateRobot();
+}
+
+function renderQuestion(q){
+  const letters = ['أ','ب','ج','د'];
+  let body = '';
+  if(q.type==='mcq'){
+    const cols = q.opts.length<=2?'single-col':'';
+    body = `<div class="options ${cols}" id="options">
+      ${q.opts.map((o,i)=>`
+        <div class="opt" data-i="${i}" onclick="pickOpt(this,${i})">
+          <div class="opt-letter">${letters[i]}</div>
+          <div>${o}</div>
+        </div>`).join('')}
+    </div>`;
+  } else {
+    body = `<div class="num-input-wrap">
+      <input class="num-input" id="num-in" type="number" placeholder="أدخل رقمك هنا..." dir="ltr">
+      <button class="num-submit" id="num-submit" onclick="submitNum()">تأكيد ✔</button>
+    </div>`;
+  }
+
+  return `
+    <div class="q-card">
+      <div class="q-meta">
+        <div class="q-num">سؤال ${state.question+1} / ${missions[state.mission].questions.length}</div>
+        <div class="q-type">${q.type==='mcq'?'اختيار من متعدد':'أدخل الرقم'}</div>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="q-hint">💡 تلميح: ${q.hint}</div>
+      ${body}
+      <div id="feedback"></div>
+      <button class="btn-continue" id="btn-continue" onclick="nextStep()">
+        ${state.question+1 < missions[state.mission].questions.length ? '⬅️ السؤال التالي' : '🏆 إنهاء المهمة'}
+      </button>
+    </div>`;
+}
+
+/* ===================== ANSWER LOGIC ===================== */
+function pickOpt(el, idx){
+  if(state.answered) return;
+  state.answered=true;
+  const q = missions[state.mission].questions[state.question];
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach(o=>o.classList.add('disabled'));
+
+  const correct = idx === q.ans;
+  el.classList.add(correct?'correct':'wrong');
+  if(!correct) opts[q.ans].classList.add('correct');
+
+  showFeedback(correct, q.expl);
+  runRobotAnim(correct);
+}
+
+function submitNum(){
+  if(state.answered) return;
+  const inp = document.getElementById('num-in');
+  const val = inp.value.trim();
+  if(!val){inp.focus();return;}
+  state.answered=true;
+  document.getElementById('num-submit').disabled=true;
+
+  const q = missions[state.mission].questions[state.question];
+  const correct = val===q.ans;
+  inp.classList.add(correct?'correct':'wrong');
+
+  showFeedback(correct, q.expl, correct?null:`الإجابة الصحيحة: ${q.ans}`);
+  runRobotAnim(correct);
+}
+
+function showFeedback(correct, expl, extra=''){
+  if(correct){
+    state.score += 100 + state.streak*20;
+    state.stars += 1;
+    state.streak++;
+  } else {
+    state.streak=0;
+  }
+  updateHeader();
+
+  const fb = document.getElementById('feedback');
+  fb.innerHTML=`
+    <div class="feedback ${correct?'correct':'wrong'}">
+      <div class="feedback-icon">${correct?'🎉':'💡'}</div>
+      <div class="feedback-body">
+        <div>${correct?'أحسنت! إجابة صحيحة! +'+( 100 + (state.streak-1)*20)+ ' نقطة':'حاول مرة أخرى في المرة القادمة'}</div>
+        ${extra?`<div class="feedback-expl">الإجابة: ${extra}</div>`:''}
+        <div class="feedback-expl">${expl}</div>
+      </div>
+    </div>`;
+
+  document.getElementById('btn-continue').classList.add('visible');
+}
+
+function runRobotAnim(correct){
+  const robot = document.getElementById('robot-sprite');
+  const status = document.getElementById('sim-status');
+  if(!robot||!status) return;
+
+  status.className='sim-status running';
+  status.textContent='⚙️ تشغيل...';
+
+  if(correct){
+    robot.style.filter='drop-shadow(0 0 20px #00e676)';
+    // animate robot moving
+    const positions=[
+      {left:'20%',top:'40%'},{left:'40%',top:'40%'},
+      {left:'60%',top:'40%'},{left:'80%',top:'40%'},
+      {left:'80%',top:'60%'},{left:'60%',top:'60%'},
+    ];
+    let step=0;
+    const move=setInterval(()=>{
+      const p=positions[step%positions.length];
+      robot.style.left=p.left; robot.style.top=p.top;
+      step++;
+      if(step>=positions.length) clearInterval(move);
+    },350);
+    setTimeout(()=>{
+      status.className='sim-status';status.textContent='✅ تم التنفيذ';
+      robot.style.filter='drop-shadow(0 0 10px #00e5ff)';
+    },positions.length*350+300);
+  } else {
+    robot.style.filter='drop-shadow(0 0 20px #ff1744)';
+    robot.style.transform='translateX(10px)';
+    setTimeout(()=>{robot.style.transform='translateX(-10px)'},150);
+    setTimeout(()=>{robot.style.transform='';},300);
+    setTimeout(()=>{
+      status.className='sim-status';status.textContent='❌ خطأ في الكود';
+      robot.style.filter='drop-shadow(0 0 10px #00e5ff)';
+    },500);
+  }
+}
+
+function animateRobot(){
+  const robot = document.getElementById('robot-sprite');
+  if(!robot) return;
+  setInterval(()=>{
+    if(!state.answered) robot.style.transform=`rotate(${Math.sin(Date.now()/500)*5}deg)`;
+  },50);
+}
+
+/* ===================== NAVIGATION ===================== */
+function nextStep(){
+  const m = missions[state.mission];
+  if(state.question+1 < m.questions.length){
+    state.question++;
+    state.answered=false;
+    renderMission();
+  } else {
+    showMissionComplete();
+  }
+}
+
+function showMissionComplete(){
+  const m = missions[state.mission];
+  const correctCount = m.questions.length; // simplified - all done
+  const starCount = state.answered ? 3 : 2;
+
+  // Confetti!
+  confetti();
+
+  const arena = document.getElementById('arena');
+  arena.innerHTML=`
+    <div class="mission-complete">
+      <div class="complete-trophy">🏆</div>
+      <div class="complete-title">مهمة مكتملة!</div>
+      <div class="complete-sub">${m.title}</div>
+      <div class="stars-row">
+        <div class="star">⭐</div>
+        <div class="star">⭐</div>
+        <div class="star">⭐</div>
+      </div>
+      <div style="font-size:15px;color:var(--sub);margin-bottom:24px;">
+        +${m.questions.length * 100} نقطة محصلة!<br>
+        <span style="color:var(--cyan)">المفهوم المُتعلَّم: ${m.desc}</span>
+      </div>
+      <button class="btn-next-mission" onclick="${state.mission < missions.length-1 ? 'nextMission()' : 'showFinalWin()'}">
+        ${state.mission < missions.length-1 ? '⬅️ المهمة التالية' : '🎓 استلام الشهادة!'}
+      </button>
+    </div>`;
+}
+
+function nextMission(){
+  if(!state.missionDone.includes(state.mission)) state.missionDone.push(state.mission);
+  state.mission++;
+  state.question=0;
+  state.answered=false;
+  renderNav();
+  renderMission();
+}
+
+function showFinalWin(){
+  if(!state.missionDone.includes(state.mission)) state.missionDone.push(state.mission);
+  renderNav();
+  confetti();
+  // Send win to parent platform
+  if(window.parent && window.parent !== window){
+    window.parent.postMessage({type:'GAME_WIN', game:'commander', score:state.score}, '*');
+  }
+
+  const arena = document.getElementById('arena');
+  arena.innerHTML=`
+    <div class="final-win">
+      <div class="final-icon">🎓</div>
+      <h2 class="final-title">مبروك يا <span>قائد الروبوت!</span></h2>
+      <p style="color:var(--sub);font-size:15px;margin-bottom:20px;">أتممت جميع مهام VEXcode VR بنجاح!</p>
+
+      <div class="cert-box">
+        <div class="cert-label">شهادة إتمام البرنامج</div>
+        <div class="cert-name">قائد الروبوت المتميز</div>
+        <div class="cert-text">
+          أتقنت برمجة الروبوت باستخدام منصة VEXcode VR<br>
+          وتعلّمت: الأشكال الهندسية • المتاهات • كاشف الألوان<br>
+          المتغيرات • الشروط • التكرار • الحساسات
+        </div>
+      </div>
+
+      <div style="font-size:22px;color:var(--yellow);font-weight:900;margin-bottom:16px;">
+        مجموع نقاطك: ${state.score} نقطة
+      </div>
+
+      <div class="badges-row">
+        <div class="badge-item"><span class="badge-icon">🔷</span>مبرمج الأشكال</div>
+        <div class="badge-item"><span class="badge-icon">🧩</span>حالّ المتاهات</div>
+        <div class="badge-item"><span class="badge-icon">👁️</span>خبير الحساسات</div>
+        <div class="badge-item"><span class="badge-icon">⚙️</span>مهندس المتغيرات</div>
+        <div class="badge-item"><span class="badge-icon">🤖</span>قائد الروبوت</div>
+      </div>
+
+      <button class="btn-next-mission" style="margin-top:28px" onclick="resetGame()">
+        🔄 ابدأ من جديد
+      </button>
+    </div>`;
+}
+
+function resetGame(){
+  state={mission:0,question:0,score:0,stars:0,answered:false,streak:0,missionDone:[]};
+  updateHeader();
+  renderNav();
+  renderMission();
+}
+
+/* ===================== CONFETTI ===================== */
+function confetti(){
+  const el = document.createElement('div');
+  el.className='confetti';
+  document.body.appendChild(el);
+  const colors=['#00e5ff','#ff6d00','#00e676','#ffd600','#7c4dff','#ff1744'];
+  for(let i=0;i<80;i++){
+    const p=document.createElement('div');
+    p.className='confetti-piece';
+    p.style.cssText=`
+      left:${Math.random()*100}%;
+      top:-10px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      border-radius:${Math.random()>0.5?'50%':'2px'};
+      width:${6+Math.random()*8}px;
+      height:${6+Math.random()*8}px;
+      animation:fall ${1.5+Math.random()*2}s ${Math.random()*0.5}s linear forwards;
+      transform:rotate(${Math.random()*360}deg);
+    `;
+    el.appendChild(p);
+  }
+  setTimeout(()=>el.remove(),4000);
+}
+
+/* ===================== INIT ===================== */
+updateHeader();
+renderNav();
+renderMission();
+</script>
+</body>
+</html>

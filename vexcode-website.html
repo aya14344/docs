@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منصة VEXcode VR التعليمية – جامعة الزقازيق</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@300;400;600;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#03060f;--bg2:#070d1e;--bg3:#0b1428;
+  --card:#0f1c35;--card2:#142240;
+  --border:#1e3060;--border2:#2a4580;
+  --blue:#1a6fff;--blue2:#4d9fff;
+  --cyan:#00d4ff;--cyan2:#80eaff;
+  --gold:#ffcc00;--gold2:#ffe066;
+  --green:#00ff88;--purple:#9933ff;
+  --text:#e8f0ff;--text2:#a0b4d8;--text3:#6080a8;
+  --danger:#ff4466;
+  --sidebar-w:280px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+body{
+  font-family:'Tajawal',sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* Grid BG */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    linear-gradient(rgba(26,111,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(26,111,255,.025) 1px,transparent 1px);
+  background-size:44px 44px;
+  pointer-events:none;z-index:0;
+}
+
+/* Orbs */
+.orb{position:fixed;border-radius:50%;filter:blur(130px);pointer-events:none;z-index:0;}
+.orb1{width:600px;height:600px;background:rgba(0,212,255,.05);top:-250px;right:-200px;}
+.orb2{width:500px;height:500px;background:rgba(26,111,255,.05);bottom:-200px;left:-100px;}
+
+/* ─── LAYOUT ─── */
+.layout{display:flex;min-height:100vh;position:relative;z-index:1;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);
+  background:linear-gradient(180deg,var(--bg2),var(--bg3));
+  border-left:1px solid var(--border);
+  height:100vh;position:sticky;top:0;
+  overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+  flex-shrink:0;
+  transition:.3s;
+  z-index:50;
+}
+.sidebar-logo{
+  padding:20px 16px 16px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+}
+.sidebar-logo .sl-vex{
+  font-family:'Orbitron',sans-serif;font-size:15px;
+  color:var(--cyan);letter-spacing:3px;
+  text-shadow:0 0 15px rgba(0,212,255,0.4);
+}
+.sidebar-logo .sl-ar{font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5;}
+
+.sidebar-user{
+  padding:12px 14px;border-bottom:1px solid var(--border);
+  background:rgba(26,111,255,.04);
+  display:flex;align-items:center;gap:10px;
+}
+.user-ava{
+  width:38px;height:38px;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+}
+.user-nm{font-size:13px;font-weight:600;color:var(--text);}
+.user-rl{font-size:10px;color:var(--text3);}
+
+/* Progress mini-bar in sidebar */
+.sb-progress{
+  padding:10px 14px;border-bottom:1px solid var(--border);
+  background:rgba(0,212,255,.02);
+}
+.sbp-label{font-size:10px;color:var(--text3);margin-bottom:6px;display:flex;justify-content:space-between;}
+.sbp-bar{height:4px;background:var(--border);border-radius:4px;}
+.sbp-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:4px;transition:.5s;}
+
+.nav-sec{padding:10px 10px 0;}
+.nav-sec-lbl{
+  font-size:9px;text-transform:uppercase;letter-spacing:2px;
+  color:var(--text3);padding:0 6px;margin-bottom:4px;font-weight:700;
+}
+.nav-it{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 12px;border-radius:10px;cursor:pointer;
+  transition:.2s;margin-bottom:2px;
+  font-size:12px;color:var(--text2);font-weight:500;
+}
+.nav-it:hover{background:rgba(26,111,255,.1);color:var(--text);}
+.nav-it.active{
+  background:linear-gradient(135deg,rgba(26,111,255,.2),rgba(0,212,255,.08));
+  color:var(--cyan);border:1px solid rgba(0,212,255,.12);
+}
+.nav-it .ni-icon{font-size:15px;flex-shrink:0;}
+.nav-it .ni-badge{
+  margin-right:auto;font-size:9px;
+  background:rgba(0,212,255,.12);color:var(--cyan2);
+  padding:2px 6px;border-radius:6px;
+  font-family:'Orbitron',sans-serif;
+}
+.nav-it .ni-badge.done{background:rgba(0,255,136,.12);color:var(--green);}
+
+.sb-bottom{padding:10px;border-top:1px solid var(--border);margin-top:auto;}
+.btn-logout{
+  width:100%;padding:9px;
+  background:rgba(255,68,102,.07);
+  border:1px solid rgba(255,68,102,.18);
+  border-radius:10px;color:var(--danger);
+  font-family:'Tajawal',sans-serif;font-size:12px;
+  cursor:pointer;transition:.2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-logout:hover{background:rgba(255,68,102,.14);}
+
+/* ─── MAIN ─── */
+.main{flex:1;padding:28px;overflow-y:auto;max-width:calc(100% - var(--sidebar-w));}
+
+/* ─── VIEWS ─── */
+.view{display:none;animation:vIn .35s ease;}
+.view.active{display:block;}
+@keyframes vIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+
+/* ─── PAGE HEADER ─── */
+.ph{margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border);position:relative;}
+.ph::after{content:'';position:absolute;bottom:-1px;right:0;width:60px;height:2px;background:linear-gradient(90deg,transparent,var(--cyan));}
+.ph .badge{display:inline-block;padding:3px 10px;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);border-radius:20px;font-size:10px;color:var(--cyan);margin-bottom:6px;font-weight:700;letter-spacing:1px;}
+.ph h2{font-family:'Cairo',sans-serif;font-size:24px;font-weight:900;margin-bottom:4px;}
+.ph p{font-size:13px;color:var(--text3);line-height:1.6;}
+
+/* ─── CARDS ─── */
+.card{background:linear-gradient(145deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:18px;padding:24px;}
+.card-sm{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;}
+
+/* ─── STATS GRID ─── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:24px;}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:16px;text-align:center;
+  position:relative;overflow:hidden;transition:.25s;
+}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--sc,var(--blue));opacity:.7;}
+.stat-num{font-family:'Orbitron',sans-serif;font-size:26px;font-weight:700;color:var(--sc,var(--cyan));display:block;margin-bottom:3px;}
+.stat-lbl{font-size:11px;color:var(--text3);}
+
+/* ─── MODULE GRID ─── */
+.mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;}
+.mod-card{
+  background:linear-gradient(145deg,var(--card),var(--card2));
+  border:1px solid var(--border);border-radius:16px;padding:20px;
+  cursor:pointer;transition:.25s;position:relative;overflow:hidden;
+}
+.mod-card::before{content:'';position:absolute;top:0;right:0;width:3px;height:100%;background:linear-gradient(180deg,var(--mc,var(--blue)),transparent);}
+.mod-card:hover{border-color:var(--border2);transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.4);}
+.mod-card .mc-badge{font-family:'Orbitron',sans-serif;font-size:10px;color:var(--mc,var(--cyan));background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.12);display:inline-block;padding:3px 8px;border-radius:6px;margin-bottom:10px;}
+.mod-card .mc-icon{font-size:30px;margin-bottom:10px;display:block;}
+.mod-card h4{font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;margin-bottom:6px;line-height:1.4;}
+.mod-card p{font-size:11px;color:var(--text3);line-height:1.6;}
+.mod-card .mc-done{position:absolute;top:12px;left:12px;font-size:14px;}
+
+/* ─── CONTENT ─── */
+.cb{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;}
+.cb h3{font-family:'Cairo',sans-serif;font-size:18px;font-weight:700;color:var(--cyan);margin:24px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.cb h3:first-child{margin-top:0;}
+.cb h3::before{content:'';width:3px;height:18px;background:linear-gradient(180deg,var(--cyan),var(--blue));border-radius:3px;flex-shrink:0;}
+.cb p{font-size:13px;color:var(--text2);line-height:1.9;margin-bottom:10px;}
+.cb ul{margin:6px 0 14px;padding:0;list-style:none;}
+.cb ul li{font-size:13px;color:var(--text2);line-height:1.8;padding:5px 0 5px 18px;position:relative;}
+.cb ul li::before{content:'›';position:absolute;right:0;color:var(--cyan);font-size:16px;line-height:1.5;}
+.step-box{background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:18px 20px;margin:14px 0;}
+.step-title{font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.code-block{background:#020509;border:1px solid var(--border2);border-radius:10px;padding:14px 16px;margin:10px 0;font-family:'Courier New',monospace;font-size:12px;color:var(--cyan2);direction:ltr;text-align:left;line-height:1.7;overflow-x:auto;position:relative;}
+.code-block .copy-btn{position:absolute;top:8px;left:8px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.2);border-radius:6px;padding:4px 8px;font-size:10px;color:var(--cyan);cursor:pointer;font-family:'Tajawal',sans-serif;transition:.2s;}
+.code-block .copy-btn:hover{background:rgba(0,212,255,.2);}
+.info-box{background:rgba(0,212,255,.04);border:1px solid rgba(0,212,255,.15);border-radius:10px;padding:14px 18px;margin:14px 0;font-size:13px;color:var(--text2);line-height:1.8;}
+.warn-box{background:rgba(255,204,0,.04);border:1px solid rgba(255,204,0,.15);border-radius:10px;padding:14px 18px;margin:14px 0;font-size:13px;color:var(--gold2);line-height:1.8;}
+
+/* ─── OBJECTIVES ─── */
+.obj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:18px;}
+.obj-it{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;gap:12px;align-items:flex-start;transition:.2s;}
+.obj-it:hover{border-color:var(--border2);}
+.obj-num{width:30px;height:30px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;flex-shrink:0;color:#fff;}
+.obj-txt{font-size:13px;color:var(--text2);line-height:1.7;}
+
+/* ─── TEST ─── */
+.test-hdr{background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--border2);border-radius:14px;padding:16px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.test-timer{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--cyan);}
+.test-timer.warn{color:var(--danger);animation:blink .5s ease infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.prog-bar{height:3px;background:var(--border);border-radius:3px;margin-bottom:20px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:3px;transition:.4s;}
+.q-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:18px;}
+.q-num-badge{font-family:'Orbitron',sans-serif;font-size:10px;color:var(--cyan);background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.18);display:inline-block;padding:3px 10px;border-radius:7px;margin-bottom:12px;}
+.q-txt{font-family:'Cairo',sans-serif;font-size:15px;font-weight:600;color:var(--text);margin-bottom:16px;line-height:1.7;}
+.opts{display:flex;flex-direction:column;gap:8px;}
+.opt-btn{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 18px;cursor:pointer;transition:.2s;font-family:'Tajawal',sans-serif;font-size:13px;color:var(--text2);text-align:right;display:flex;align-items:center;gap:10px;}
+.opt-btn:hover{border-color:var(--border2);color:var(--text);}
+.opt-btn.selected{border-color:var(--blue);background:rgba(26,111,255,.1);color:var(--text);}
+.opt-btn.correct{border-color:var(--green);background:rgba(0,255,136,.07);color:var(--green);}
+.opt-btn.wrong{border-color:var(--danger);background:rgba(255,68,102,.07);color:var(--danger);}
+.opt-ltr{width:26px;height:26px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:10px;flex-shrink:0;}
+.btn-submit{padding:14px 44px;background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;border-radius:12px;color:#fff;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:.25s;display:block;margin:20px auto 0;}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,212,255,.28);}
+.test-result{text-align:center;padding:36px;background:var(--card);border:1px solid var(--border);border-radius:18px;display:none;}
+.res-score{font-family:'Orbitron',sans-serif;font-size:56px;font-weight:900;color:var(--cyan);display:block;margin-bottom:6px;text-shadow:0 0 30px rgba(0,212,255,.35);}
+.res-grade{font-size:20px;font-family:'Cairo',sans-serif;font-weight:700;margin-bottom:12px;}
+
+/* ─── EVAL TABLE ─── */
+.eval-table{width:100%;border-collapse:collapse;margin-top:16px;border-radius:10px;overflow:hidden;}
+.eval-table th{background:linear-gradient(135deg,var(--card2),var(--bg3));color:var(--cyan);font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;padding:12px 14px;border-bottom:1px solid var(--border2);text-align:right;}
+.eval-table td{padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2);background:var(--card);}
+.eval-table tr:hover td{background:var(--card2);}
+
+/* ─── CHATBOT ─── */
+.chat-wrap{display:flex;flex-direction:column;height:68vh;background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+.chat-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--card2),var(--card));}
+.chat-ava{width:42px;height:42px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 20px rgba(0,212,255,.25);animation:ava-pulse 2s ease infinite;}
+@keyframes ava-pulse{0%,100%{box-shadow:0 0 20px rgba(0,212,255,.25);}50%{box-shadow:0 0 30px rgba(0,212,255,.45);}}
+.chat-ava-info h4{font-size:14px;font-weight:700;}
+.chat-ava-info p{font-size:11px;color:var(--green);display:flex;align-items:center;gap:4px;}
+.chat-ava-info p::before{content:'';width:6px;height:6px;background:var(--green);border-radius:50%;animation:dot-blink 1.5s ease infinite;}
+@keyframes dot-blink{0%,100%{opacity:1}50%{opacity:.3}}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.msg{max-width:82%;animation:msgIn .3s ease;}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.msg.bot{align-self:flex-start;}
+.msg.user{align-self:flex-end;}
+.msg-bubble{padding:12px 16px;border-radius:14px;font-size:13px;line-height:1.8;}
+.msg.bot .msg-bubble{background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:4px 14px 14px 14px;}
+.msg.user .msg-bubble{background:linear-gradient(135deg,rgba(26,111,255,.22),rgba(0,212,255,.12));border:1px solid rgba(0,212,255,.18);color:var(--text);border-radius:14px 4px 14px 14px;}
+/* Code in chat */
+.msg-bubble code{background:#020509;border:1px solid var(--border2);border-radius:4px;padding:2px 6px;font-family:'Courier New',monospace;font-size:11px;color:var(--cyan2);}
+.msg-bubble pre{background:#020509;border:1px solid var(--border2);border-radius:8px;padding:12px;margin:8px 0;font-family:'Courier New',monospace;font-size:11px;color:var(--cyan2);overflow-x:auto;direction:ltr;text-align:left;position:relative;}
+.msg-bubble pre .copy-code{position:absolute;top:6px;left:6px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.2);border-radius:5px;padding:3px 7px;font-size:10px;color:var(--cyan);cursor:pointer;font-family:'Tajawal',sans-serif;}
+.msg-time{font-size:10px;color:var(--text3);margin-top:4px;}
+.msg.user .msg-time{text-align:left;}
+.typing-ind{align-self:flex-start;display:none;}
+.typing-ind.show{display:flex;}
+.typing-bubble{background:var(--bg3);border:1px solid var(--border);border-radius:4px 14px 14px 14px;padding:12px 16px;display:flex;gap:4px;align-items:center;}
+.td{width:6px;height:6px;background:var(--text3);border-radius:50%;animation:tdot 1.2s ease infinite;}
+.td:nth-child(2){animation-delay:.2s;}.td:nth-child(3){animation-delay:.4s;}
+@keyframes tdot{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
+.chat-quickbtns{padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:7px;}
+.qbtn{background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.12);border-radius:18px;padding:5px 12px;font-family:'Tajawal',sans-serif;font-size:11px;color:var(--cyan2);cursor:pointer;transition:.2s;}
+.qbtn:hover{background:rgba(0,212,255,.1);}
+.chat-input-area{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;}
+.chat-in{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:11px 14px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:13px;outline:none;resize:none;min-height:44px;max-height:110px;transition:.2s;}
+.chat-in:focus{border-color:var(--cyan);}
+.btn-send{width:44px;height:44px;background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;flex-shrink:0;transition:.2s;box-shadow:0 4px 12px rgba(0,212,255,.22);}
+.btn-send:hover{transform:scale(1.05);}
+.btn-send:disabled{opacity:.4;cursor:default;transform:none;}
+
+/* ─── SKILLS ─── */
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.skill-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;transition:.25s;}
+.skill-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.skill-card .sk-icon{font-size:32px;margin-bottom:12px;display:block;}
+.skill-card h4{font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px;}
+.skill-card p{font-size:12px;color:var(--text3);line-height:1.6;}
+.sk-level{margin-top:12px;height:3px;background:var(--border);border-radius:3px;}
+.sk-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:3px;}
+
+/* ─── BADGES ─── */
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:18px;}
+.badge-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:18px;text-align:center;
+  transition:.3s;cursor:default;position:relative;
+  overflow:hidden;
+}
+.badge-card.earned{
+  border-color:rgba(255,204,0,.3);
+  background:rgba(255,204,0,.04);
+}
+.badge-card.earned::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at center,rgba(255,204,0,.06),transparent 70%);
+}
+.badge-card.locked{filter:grayscale(.8);opacity:.5;}
+.badge-icon{font-size:40px;display:block;margin-bottom:8px;}
+.badge-card.earned .badge-icon{animation:badgeFloat 2.5s ease-in-out infinite;}
+@keyframes badgeFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+.badge-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.badge-desc{font-size:10px;color:var(--text3);line-height:1.4;}
+.badge-earned-mark{position:absolute;top:8px;left:8px;font-size:12px;}
+
+/* ─── STUDENT CREDITS ─── */
+.team-hero{
+  background:linear-gradient(135deg,var(--card),var(--card2));
+  border:1px solid var(--border2);border-radius:20px;
+  padding:32px;margin-bottom:28px;text-align:center;position:relative;overflow:hidden;
+}
+.team-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--purple),var(--cyan),var(--blue));background-size:200% 100%;animation:gradMove 4s linear infinite;}
+@keyframes gradMove{to{background-position:200% 0;}}
+.team-hero h2{font-family:'Cairo',sans-serif;font-size:22px;font-weight:900;margin-bottom:8px;background:linear-gradient(135deg,var(--cyan),var(--blue2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.team-hero p{font-size:14px;color:var(--text3);}
+
+.team-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px;margin-bottom:32px;}
+.team-card{
+  background:linear-gradient(145deg,var(--card),var(--card2));
+  border:1px solid var(--border);
+  border-radius:20px;padding:32px 20px;
+  text-align:center;position:relative;overflow:hidden;
+  transition:.35s;cursor:default;
+}
+.team-card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at top,var(--tc,var(--cyan))0a,transparent 65%);
+}
+.team-card:hover{
+  border-color:var(--tc,var(--cyan));
+  transform:translateY(-8px);
+  box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 1px var(--tc,var(--cyan))22,0 0 40px var(--tc,var(--cyan))15;
+}
+.team-avatar{
+  width:80px;height:80px;border-radius:50%;
+  background:linear-gradient(135deg,var(--tc,var(--cyan))44,var(--tc,var(--cyan))22);
+  border:2px solid var(--tc,var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  font-size:36px;margin:0 auto 16px;
+  position:relative;z-index:1;
+  box-shadow:0 0 20px var(--tc,var(--cyan))33,inset 0 0 20px var(--tc,var(--cyan))11;
+  animation:ava-glow 3s ease-in-out infinite;
+}
+@keyframes ava-glow{0%,100%{box-shadow:0 0 20px var(--tc,var(--cyan))33;}50%{box-shadow:0 0 35px var(--tc,var(--cyan))55;}}
+.team-name{font-family:'Cairo',sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;position:relative;z-index:1;}
+.team-role{font-size:12px;color:var(--tc,var(--cyan));position:relative;z-index:1;margin-bottom:12px;}
+.team-desc{font-size:11px;color:var(--text3);line-height:1.6;position:relative;z-index:1;}
+.neon-ring{
+  position:absolute;
+  border-radius:50%;border:1px solid var(--tc,var(--cyan));
+  animation:neon-expand 3s ease-out infinite;
+  opacity:0;
+}
+@keyframes neon-expand{0%{width:80px;height:80px;top:calc(50% - 40px);left:calc(50% - 40px);opacity:.6;}100%{width:200px;height:200px;top:calc(50% - 100px);left:calc(50% - 100px);opacity:0;}}
+.neon-ring:nth-child(2){animation-delay:1s;}
+.neon-ring:nth-child(3){animation-delay:2s;}
+
+.prof-card{
+  background:linear-gradient(135deg,rgba(255,204,0,.06),rgba(255,204,0,.02));
+  border:1px solid rgba(255,204,0,.2);border-radius:20px;
+  padding:28px;text-align:center;position:relative;overflow:hidden;
+}
+.prof-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.prof-ava{width:70px;height:70px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px;box-shadow:0 0 24px rgba(255,204,0,.3);}
+.prof-name{font-family:'Cairo',sans-serif;font-size:18px;font-weight:900;color:var(--gold);margin-bottom:4px;}
+.prof-title{font-size:12px;color:rgba(255,204,0,.6);line-height:1.7;}
+
+/* ─── GAMES LAB ─── */
+.game-selector{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px;}
+.game-sel-card{
+  background:linear-gradient(145deg,var(--card),var(--card2));
+  border:1px solid var(--border);border-radius:16px;padding:24px;
+  cursor:pointer;transition:.3s;text-align:center;position:relative;overflow:hidden;
+}
+.game-sel-card:hover{border-color:var(--border2);transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.4);}
+.game-sel-card.active-game{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,212,255,.15);}
+.gsc-icon{font-size:48px;display:block;margin-bottom:12px;}
+.gsc-name{font-family:'Cairo',sans-serif;font-size:16px;font-weight:700;margin-bottom:6px;}
+.gsc-desc{font-size:12px;color:var(--text3);}
+.gsc-score{
+  display:inline-block;margin-top:12px;
+  background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.2);
+  border-radius:20px;padding:4px 14px;font-size:12px;color:var(--green);font-weight:600;
+}
+.game-frame-wrap{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;overflow:hidden;
+}
+.game-frame-hdr{
+  padding:12px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--card2);
+}
+.gfh-title{font-size:13px;font-weight:700;color:var(--cyan);}
+.gfh-msg{font-size:12px;color:var(--text3);}
+#game-iframe{
+  width:100%;height:580px;border:none;
+  background:var(--bg);
+}
+.no-game-msg{
+  height:300px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  color:var(--text3);font-size:14px;gap:12px;
+}
+
+/* ─── DASHBOARD ─── */
+.dash-hero{
+  background:linear-gradient(135deg,var(--card),var(--card2));
+  border:1px solid var(--border2);border-radius:18px;padding:28px;
+  margin-bottom:24px;position:relative;overflow:hidden;
+}
+.dash-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--purple));}
+.dash-hero h3{font-family:'Cairo',sans-serif;font-size:22px;font-weight:900;margin-bottom:4px;background:linear-gradient(135deg,var(--cyan),var(--blue2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.dash-hero p{font-size:13px;color:var(--text2);line-height:1.7;}
+
+/* ─── CERTIFICATE ─── */
+.cert-preview{
+  background:linear-gradient(145deg,#0a1835,#0f2240);
+  border:2px solid rgba(255,204,0,.3);
+  border-radius:20px;padding:36px;
+  text-align:center;position:relative;
+  margin-bottom:24px;overflow:hidden;
+}
+.cert-preview::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold));}
+.cert-preview::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold));}
+.cert-univ{font-size:13px;color:var(--gold);margin-bottom:4px;letter-spacing:2px;font-weight:600;}
+.cert-title{font-family:'Cairo',sans-serif;font-size:26px;font-weight:900;margin-bottom:4px;color:var(--text);}
+.cert-sub{font-size:13px;color:var(--text3);margin-bottom:20px;}
+.cert-name-box{
+  background:rgba(255,204,0,.06);border:1px solid rgba(255,204,0,.18);
+  border-radius:14px;padding:16px;margin-bottom:16px;
+}
+.cert-name-lbl{font-size:11px;color:var(--gold2);letter-spacing:2px;margin-bottom:6px;}
+.cert-student-name{font-family:'Cairo',sans-serif;font-size:22px;font-weight:700;color:var(--gold);}
+.cert-body{font-size:13px;color:var(--text2);line-height:1.9;margin-bottom:20px;}
+.cert-sig{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,204,0,.1);}
+.cert-sig-item{text-align:center;}
+.cert-sig-line{width:120px;height:1px;background:rgba(255,204,0,.25);margin:0 auto 6px;}
+.cert-sig-name{font-size:12px;color:var(--gold2);}
+.cert-sig-role{font-size:10px;color:var(--text3);}
+.cert-team{font-size:10px;color:var(--text3);margin-top:8px;line-height:1.6;}
+
+/* ─── BTN ─── */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:11px 26px;background:linear-gradient(135deg,var(--blue),var(--cyan));
+  border:none;border-radius:11px;color:#fff;
+  font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;
+  cursor:pointer;transition:.25s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,212,255,.28);}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:none;}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;}
+.btn-gold:hover{box-shadow:0 8px 22px rgba(255,204,0,.3);}
+
+
+/* ════════════════════════════════════════
+   SMART TOOLS LAB  –  مختبر الأدوات الذكية
+═════════════════════════════════════════ */
+
+/* ── hero banner ── */
+.stl-hero {
+  position: relative; overflow: hidden;
+  border-radius: 22px;
+  padding: 40px 36px;
+  margin-bottom: 36px;
+  background: linear-gradient(135deg, #06101e 0%, #0b1a38 60%, #0d1040 100%);
+  border: 1px solid var(--border2);
+}
+.stl-hero::before {          /* animated top bar */
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg,
+    var(--blue) 0%, var(--cyan) 25%, var(--purple) 50%,
+    var(--cyan) 75%, var(--blue) 100%);
+  background-size: 300% 100%;
+  animation: stl-bar-move 5s linear infinite;
+}
+@keyframes stl-bar-move { to { background-position: -300% 0; } }
+.stl-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px; align-items: center;
+}
+@media (max-width: 640px) { .stl-hero-grid { grid-template-columns: 1fr; } }
+.stl-hero h2 {
+  font-family: 'Cairo', sans-serif;
+  font-size: 26px; font-weight: 900; line-height: 1.3;
+  background: linear-gradient(135deg, var(--cyan), var(--blue2), var(--purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; margin-bottom: 10px;
+}
+.stl-hero p { font-size: 13px; color: var(--text2); line-height: 1.8; max-width: 520px; }
+.stl-hero-icon {
+  font-size: 72px;
+  animation: stl-icon-spin 8s linear infinite;
+  filter: drop-shadow(0 0 20px rgba(0,212,255,.4));
+  user-select: none;
+}
+@keyframes stl-icon-spin {
+  0%   { transform: rotate(0deg)   scale(1); }
+  25%  { transform: rotate(8deg)   scale(1.05); }
+  50%  { transform: rotate(0deg)   scale(1); }
+  75%  { transform: rotate(-8deg)  scale(1.05); }
+  100% { transform: rotate(0deg)   scale(1); }
+}
+.stl-stat-row {
+  display: flex; gap: 16px; margin-top: 20px; flex-wrap: wrap;
+}
+.stl-stat-pill {
+  background: rgba(0,212,255,.07);
+  border: 1px solid rgba(0,212,255,.18);
+  border-radius: 30px; padding: 5px 14px;
+  font-size: 12px; color: var(--cyan2); font-weight: 600;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* ── section divider ── */
+.stl-section {
+  margin-bottom: 32px;
+}
+.stl-section-hdr {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 18px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.stl-section-hdr::after {         /* cyan accent line */
+  content: '';
+  position: absolute; bottom: -1px; right: 0;
+  width: 80px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--section-color, var(--cyan)));
+}
+.stl-section-icon-wrap {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: linear-gradient(135deg,
+    var(--section-color, var(--cyan))22,
+    var(--section-color, var(--cyan))08);
+  border: 1px solid var(--section-color, var(--cyan));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+  box-shadow: 0 0 16px var(--section-color, var(--cyan))22;
+}
+.stl-section-hdr h3 {
+  font-family: 'Cairo', sans-serif;
+  font-size: 17px; font-weight: 800;
+  color: var(--text);
+}
+.stl-section-hdr p {
+  font-size: 12px; color: var(--text3); margin-top: 2px; line-height: 1.5;
+}
+
+/* ── tool cards grid ── */
+.stl-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* ── single tool card ── */
+.stl-tool-card {
+  position: relative; overflow: hidden;
+  background: linear-gradient(145deg, var(--card), var(--card2));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px 22px;
+  transition: transform .3s cubic-bezier(.2,.8,.3,1),
+              border-color .3s,
+              box-shadow .3s;
+  cursor: default;
+}
+/* animated left-edge glow bar */
+.stl-tool-card::before {
+  content: '';
+  position: absolute; top: 0; right: 0;
+  width: 3px; height: 0;
+  background: linear-gradient(180deg,
+    var(--tool-color, var(--cyan)),
+    var(--tool-color, var(--cyan))44,
+    transparent);
+  transition: height .4s ease;
+  border-radius: 0 3px 3px 0;
+}
+/* corner shine effect on hover */
+.stl-tool-card::after {
+  content: '';
+  position: absolute; top: -60%; left: -60%;
+  width: 60%; height: 120%;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255,255,255,.04) 50%,
+    transparent 60%
+  );
+  transform: rotate(20deg);
+  transition: left .6s ease, top .6s ease;
+  pointer-events: none;
+}
+.stl-tool-card:hover {
+  transform: translateY(-7px) scale(1.01);
+  border-color: var(--tool-color, var(--cyan));
+  box-shadow:
+    0 20px 50px rgba(0,0,0,.45),
+    0 0 0 1px var(--tool-color, var(--cyan))22,
+    0 0 32px var(--tool-color, var(--cyan))18;
+}
+.stl-tool-card:hover::before { height: 100%; }
+.stl-tool-card:hover::after  { left: 120%; top: -60%; }
+
+/* tool logo / icon row */
+.stl-tool-logo-row {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+}
+.stl-tool-logo {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: linear-gradient(135deg,
+    var(--tool-color, var(--cyan))28,
+    var(--tool-color, var(--cyan))10);
+  border: 1px solid var(--tool-color, var(--cyan))44;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; flex-shrink: 0;
+  box-shadow: 0 0 18px var(--tool-color, var(--cyan))18;
+  transition: box-shadow .3s;
+}
+.stl-tool-card:hover .stl-tool-logo {
+  box-shadow: 0 0 28px var(--tool-color, var(--cyan))44;
+}
+.stl-tool-name {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 1px;
+  color: var(--tool-color, var(--cyan));
+  display: block; margin-bottom: 4px;
+}
+.stl-tool-type {
+  font-size: 10px; color: var(--text3); font-weight: 500; letter-spacing: .5px;
+}
+
+/* description */
+.stl-tool-desc {
+  font-size: 13px; color: var(--text2); line-height: 1.8;
+  margin-bottom: 18px;
+}
+
+/* feature chips */
+.stl-tool-chips {
+  display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px;
+}
+.stl-chip {
+  font-size: 10px; font-weight: 600; letter-spacing: .5px;
+  background: var(--tool-color, var(--cyan))12;
+  border: 1px solid var(--tool-color, var(--cyan))28;
+  color: var(--tool-color, var(--cyan));
+  border-radius: 20px; padding: 3px 10px;
+  transition: background .2s;
+}
+.stl-tool-card:hover .stl-chip {
+  background: var(--tool-color, var(--cyan))22;
+}
+
+/* CTA link button */
+.stl-tool-cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg,
+    var(--tool-color, var(--cyan))22,
+    var(--tool-color, var(--cyan))0a);
+  border: 1px solid var(--tool-color, var(--cyan))44;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700;
+  color: var(--tool-color, var(--cyan));
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .25s, box-shadow .25s, transform .2s;
+  width: 100%; justify-content: center;
+}
+.stl-tool-cta:hover {
+  background: var(--tool-color, var(--cyan))30;
+  box-shadow: 0 6px 20px var(--tool-color, var(--cyan))28;
+  transform: translateY(-1px);
+}
+.stl-tool-cta-arrow {
+  font-size: 14px;
+  transition: transform .25s;
+}
+.stl-tool-cta:hover .stl-tool-cta-arrow { transform: translateX(-4px); }
+
+/* ── "new" ribbon ── */
+.stl-ribbon {
+  position: absolute; top: 14px; left: 14px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color: #000; font-size: 9px; font-weight: 800;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  border-radius: 6px; padding: 3px 8px;
+  box-shadow: 0 2px 10px rgba(255,204,0,.3);
+}
+
+/* ── mini usage-tip strip at bottom ── */
+.stl-tip-bar {
+  background: rgba(0,212,255,.03);
+  border: 1px solid rgba(0,212,255,.1);
+  border-radius: 12px; padding: 14px 18px;
+  display: flex; gap: 12px; align-items: flex-start;
+  margin-top: 28px;
+}
+.stl-tip-icon { font-size: 22px; flex-shrink: 0; }
+.stl-tip-body { font-size: 12px; color: var(--text3); line-height: 1.7; }
+.stl-tip-body strong { color: var(--cyan); }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:860px){
+  .sidebar{position:fixed;left:-100%;transition:.3s;z-index:200;}
+  .sidebar.open{left:0;}
+  .main{max-width:100%;padding:16px;}
+  .game-selector{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="layout">
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sl-vex">⬡ VEXcode VR</div>
+    <div class="sl-ar">تصميم وإنتاج الروبوت التعليمي<br>جامعة الزقازيق</div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-ava">👤</div>
+    <div>
+      <div class="user-nm" id="u-name">مرحباً</div>
+      <div class="user-rl" id="u-role">طالب</div>
+    </div>
+  </div>
+
+  <div class="sb-progress">
+    <div class="sbp-label">
+      <span>التقدم في المحتوى</span>
+      <span id="sb-prog-pct">0%</span>
+    </div>
+    <div class="sbp-bar"><div class="sbp-fill" id="sb-prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">الرئيسية</div>
+    <div class="nav-it active" onclick="nav('home')"><span class="ni-icon">🏠</span>الصفحة الرئيسية</div>
+    <div class="nav-it" onclick="nav('dashboard')"><span class="ni-icon">📊</span>لوحة تقدمي</div>
+    <div class="nav-it" onclick="nav('objectives')"><span class="ni-icon">🎯</span>الأهداف التعليمية</div>
+    <div class="nav-it" onclick="nav('team')"><span class="ni-icon">👩‍💻</span>فريق العمل</div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">الوحدات التعليمية</div>
+    <div class="nav-it" onclick="nav('mod0');markMod(0)"><span class="ni-icon">📘</span>التعرف على VEXcode VR<span class="ni-badge" id="nb-0">01</span></div>
+    <div class="nav-it" onclick="nav('mod1');markMod(1)"><span class="ni-icon">📦</span>Castle Crasher<span class="ni-badge" id="nb-1">02</span></div>
+    <div class="nav-it" onclick="nav('mod2');markMod(2)"><span class="ni-icon">⬛</span>رسم المربع<span class="ni-badge" id="nb-2">03</span></div>
+    <div class="nav-it" onclick="nav('mod3');markMod(3)"><span class="ni-icon">△</span>Shape Tracer<span class="ni-badge" id="nb-3">04</span></div>
+    <div class="nav-it" onclick="nav('mod4');markMod(4)"><span class="ni-icon">⬠</span>الأشكال المتعددة<span class="ni-badge" id="nb-4">05</span></div>
+    <div class="nav-it" onclick="nav('mod5');markMod(5)"><span class="ni-icon">➕</span>الأشكال المركبة<span class="ni-badge" id="nb-5">06</span></div>
+    <div class="nav-it" onclick="nav('mod6');markMod(6)"><span class="ni-icon">🧩</span>Wall Maze<span class="ni-badge" id="nb-6">07</span></div>
+    <div class="nav-it" onclick="nav('mod7');markMod(7)"><span class="ni-icon">🔍</span>Line Detector ج١<span class="ni-badge" id="nb-7">08</span></div>
+    <div class="nav-it" onclick="nav('mod8');markMod(8)"><span class="ni-icon">🎨</span>Line Detector ج٢<span class="ni-badge" id="nb-8">09</span></div>
+    <div class="nav-it" onclick="nav('mod9');markMod(9)"><span class="ni-icon">🌀</span>Dynamic Wall Maze<span class="ni-badge" id="nb-9">10</span></div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">التقييم والاختبارات</div>
+    <div class="nav-it" onclick="nav('pretest')"><span class="ni-icon">📝</span>الاختبار القبلي</div>
+    <div class="nav-it" onclick="nav('posttest')"><span class="ni-icon">✅</span>الاختبار البعدي</div>
+    <div class="nav-it" onclick="nav('skills')"><span class="ni-icon">🔧</span>المهارات الأساسية</div>
+    <div class="nav-it" onclick="nav('evalcard')"><span class="ni-icon">📋</span>بطاقة التقييم</div>
+    <div class="nav-it" onclick="nav('badge-center')"><span class="ni-icon">🏅</span>مركز الأوسمة</div>
+    <div class="nav-it" onclick="nav('certificate')"><span class="ni-icon">🎓</span>الشهادة النهائية</div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">مختبر التحديات</div>
+    <div class="nav-it" onclick="loadGame('maze')"><span class="ni-icon">🤖</span>متاهة الروبوت</div>
+    <div class="nav-it" onclick="loadGame('commander')"><span class="ni-icon">⚔️</span>قائد الروبوت</div>
+    <div class="nav-it" onclick="nav('games')"><span class="ni-icon">🎮</span>مختبر التحديات</div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">الأدوات الذكية</div>
+    <div class="nav-it" onclick="nav('smarttools')">
+      <span class="ni-icon">🪄</span>مختبر الأدوات الذكية
+      <span class="ni-badge" style="background:rgba(153,51,255,.15);color:#cc88ff;border-color:rgba(153,51,255,.3)">جديد</span>
+    </div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">الدعم الذكي</div>
+    <div class="nav-it" onclick="nav('chatbot')"><span class="ni-icon">🤖</span>البروفيسور الآلي</div>
+  </div>
+
+  <div class="sb-bottom">
+    <button class="btn-logout" onclick="doLogout()">🚪 تسجيل الخروج</button>
+  </div>
+</aside>
+
+<!-- ═══ MAIN CONTENT ═══ -->
+<main class="main">
+
+  <!-- ── HOME ── -->
+  <div id="view-home" class="view active">
+    <div class="dash-hero">
+      <h3>مرحباً، <span id="welcome-name">طالبنا العزيز</span>! 👋</h3>
+      <p>أهلاً بك في منصة <strong>VEXcode VR التعليمية</strong> – جامعة الزقازيق. تعلّم برمجة الروبوتات التعليمية من الصفر، وارسم الأشكال الهندسية، وحل المتاهات، وافز بالأوسمة والشهادة النهائية.</p>
+      <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" onclick="nav('mod0');markMod(0)">🚀 ابدأ الدراسة</button>
+        <button class="btn btn-ghost" onclick="nav('games')">🎮 مختبر التحديات</button>
+        <button class="btn btn-gold" onclick="nav('certificate')">🎓 الشهادة</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" style="--sc:var(--cyan)"><span class="stat-num">10</span><div class="stat-lbl">وحدة تعليمية</div></div>
+      <div class="stat-card" style="--sc:var(--gold)"><span class="stat-num" id="hs-mods">0</span><div class="stat-lbl">وحدة مكتملة</div></div>
+      <div class="stat-card" style="--sc:var(--green)"><span class="stat-num" id="hs-games">0</span><div class="stat-lbl">لعبة تم الفوز بها</div></div>
+      <div class="stat-card" style="--sc:var(--purple)"><span class="stat-num" id="hs-badges">0</span><div class="stat-lbl">وسام مكتسب</div></div>
+    </div>
+
+    <h3 style="font-family:'Cairo',sans-serif;font-size:18px;font-weight:700;margin-bottom:14px;color:var(--text2)">📚 الوحدات التعليمية</h3>
+    <div class="mod-grid">
+      <div class="mod-card" style="--mc:var(--cyan)" onclick="nav('mod0');markMod(0)"><span class="mc-badge">01</span><span class="mc-done" id="md-0"></span><span class="mc-icon">📘</span><h4>التعرف على VEXcode VR</h4><p>استكشاف الواجهة وأدوات البرمجة البلوكية</p></div>
+      <div class="mod-card" style="--mc:var(--gold)" onclick="nav('mod1');markMod(1)"><span class="mc-badge">02</span><span class="mc-done" id="md-1"></span><span class="mc-icon">📦</span><h4>Castle Crasher</h4><p>برمجة الروبوت لكسر الصناديق بمسار محدد</p></div>
+      <div class="mod-card" style="--mc:var(--blue2)" onclick="nav('mod2');markMod(2)"><span class="mc-badge">03</span><span class="mc-done" id="md-2"></span><span class="mc-icon">⬛</span><h4>رسم المربع</h4><p>Grid وأوامر القلم وحلقات التكرار</p></div>
+      <div class="mod-card" style="--mc:var(--green)" onclick="nav('mod3');markMod(3)"><span class="mc-badge">04</span><span class="mc-done" id="md-3"></span><span class="mc-icon">△</span><h4>Shape Tracer – المثلثات</h4><p>الزوايا الخارجية ونظرية فيثاغورس</p></div>
+      <div class="mod-card" style="--mc:var(--purple)" onclick="nav('mod4');markMod(4)"><span class="mc-badge">05</span><span class="mc-done" id="md-4"></span><span class="mc-icon">⬠</span><h4>الأشكال المتعددة</h4><p>الخماسي والسداسي والكتلة المخصصة</p></div>
+      <div class="mod-card" style="--mc:var(--danger)" onclick="nav('mod5');markMod(5)"><span class="mc-badge">06</span><span class="mc-done" id="md-5"></span><span class="mc-icon">➕</span><h4>الأشكال المركبة</h4><p>الزائد، متوازي الأضلاع، والمثلثان</p></div>
+      <div class="mod-card" style="--mc:var(--cyan)" onclick="nav('mod6');markMod(6)"><span class="mc-badge">07</span><span class="mc-done" id="md-6"></span><span class="mc-icon">🧩</span><h4>Wall Maze</h4><p>برمجة مسار المتاهة بالمتغيرات</p></div>
+      <div class="mod-card" style="--mc:var(--gold)" onclick="nav('mod7');markMod(7)"><span class="mc-badge">08</span><span class="mc-done" id="md-7"></span><span class="mc-icon">🔍</span><h4>Line Detector ج١</h4><p>حساسات اكتشاف الخطوط السوداء</p></div>
+      <div class="mod-card" style="--mc:var(--green)" onclick="nav('mod8');markMod(8)"><span class="mc-badge">09</span><span class="mc-done" id="md-8"></span><span class="mc-icon">🎨</span><h4>Line Detector ج٢</h4><p>عد الخطوط الملونة وطباعة النتائج</p></div>
+      <div class="mod-card" style="--mc:var(--blue2)" onclick="nav('mod9');markMod(9)"><span class="mc-badge">10</span><span class="mc-done" id="md-9"></span><span class="mc-icon">🌀</span><h4>Dynamic Wall Maze</h4><p>كود واحد لجميع المتاهات الديناميكية</p></div>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div id="view-dashboard" class="view" style="display:none">
+    <div class="ph"><span class="badge">لوحة التحكم</span><h2>📊 لوحة تقدمي</h2><p>تتبع إنجازاتك وتقدمك في المنصة</p></div>
+    <div class="dash-hero">
+      <h3>مستوى الإتقان: <span id="dash-level">مبتدئ</span></h3>
+      <p id="dash-msg">أكمل المزيد من الوحدات لترفع مستواك!</p>
+    </div>
+    <div class="stats-grid" style="margin-bottom:28px;">
+      <div class="stat-card" style="--sc:var(--cyan)"><span class="stat-num" id="d-mods">0/10</span><div class="stat-lbl">الوحدات المكتملة</div></div>
+      <div class="stat-card" style="--sc:var(--gold)"><span class="stat-num" id="d-games">0/2</span><div class="stat-lbl">الألعاب المنجزة</div></div>
+      <div class="stat-card" style="--sc:var(--green)"><span class="stat-num" id="d-test">--</span><div class="stat-lbl">نتيجة الاختبار</div></div>
+      <div class="stat-card" style="--sc:var(--purple)"><span class="stat-num" id="d-badges">0/8</span><div class="stat-lbl">الأوسمة المكتسبة</div></div>
+    </div>
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="font-family:'Cairo',sans-serif;font-size:16px;font-weight:700;color:var(--cyan);margin-bottom:16px;">تقدم الوحدات</h3>
+      <div id="mods-progress-list"></div>
+    </div>
+    <div style="text-align:center;margin-top:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-gold" onclick="nav('certificate')">🎓 استلام الشهادة</button>
+      <button class="btn" onclick="nav('badge-center')">🏅 الأوسمة</button>
+    </div>
+  </div>
+
+  <!-- ── OBJECTIVES ── -->
+  <div id="view-objectives" class="view" style="display:none">
+    <div class="ph"><span class="badge">أهداف</span><h2>🎯 الأهداف التعليمية</h2><p>بعد إتمام المقرر ستكون قادراً على تحقيق هذه الأهداف</p></div>
+    <div class="obj-grid">
+      <div class="obj-it"><div class="obj-num">1</div><div class="obj-txt">التعرف على بيئة VEXcode VR وأدواتها المختلفة</div></div>
+      <div class="obj-it"><div class="obj-num">2</div><div class="obj-txt">فهم نظام DriveTrain والتحكم في سرعة الروبوت</div></div>
+      <div class="obj-it"><div class="obj-num">3</div><div class="obj-txt">استخدام أوامر قائمة Looks للتحكم في القلم والرسم</div></div>
+      <div class="obj-it"><div class="obj-num">4</div><div class="obj-txt">تطبيق حلقات التكرار (Repeat/While) لتقليل الكود</div></div>
+      <div class="obj-it"><div class="obj-num">5</div><div class="obj-txt">استخدام Operators لحساب الزوايا والمسافات</div></div>
+      <div class="obj-it"><div class="obj-num">6</div><div class="obj-txt">بناء Custom Blocks قابلة لإعادة الاستخدام</div></div>
+      <div class="obj-it"><div class="obj-num">7</div><div class="obj-txt">رسم الأشكال الهندسية ببرمجة الروبوت</div></div>
+      <div class="obj-it"><div class="obj-num">8</div><div class="obj-txt">توظيف نظرية فيثاغورس في حساب أضلاع المثلث</div></div>
+      <div class="obj-it"><div class="obj-num">9</div><div class="obj-txt">إنشاء المتغيرات (Variables) واستخدامها</div></div>
+      <div class="obj-it"><div class="obj-num">10</div><div class="obj-txt">برمجة الروبوت للمشي في متاهة Wall Maze</div></div>
+      <div class="obj-it"><div class="obj-num">11</div><div class="obj-txt">استخدام حساسات الروبوت لاكتشاف الألوان</div></div>
+      <div class="obj-it"><div class="obj-num">12</div><div class="obj-txt">كتابة كود عام لحل المتاهات الديناميكية</div></div>
+      <div class="obj-it"><div class="obj-num">13</div><div class="obj-txt">توظيف الشروط (If/While/Repeat Until)</div></div>
+      <div class="obj-it"><div class="obj-num">14</div><div class="obj-txt">مشاركة المشاريع وحفظها كـ PDF من VEXcode VR</div></div>
+      <div class="obj-it"><div class="obj-num">15</div><div class="obj-txt">بناء كتلة Custom Block لرسم أي مضلع منتظم</div></div>
+    </div>
+  </div>
+
+  <!-- ── TEAM CREDITS ── -->
+  <div id="view-team" class="view" style="display:none">
+    <div class="ph"><span class="badge">فريق العمل</span><h2>👩‍💻 إعداد وتنفيذ الطلاب</h2><p>المنصة من تصميم وتطوير طالبات شعبة اعداد معلم الحاسب الآلي – كلية التربية النوعية، جامعة الزقازيق</p></div>
+
+    <div class="team-hero">
+      <h2>⬡ فريق تطوير المنصة التعليمية</h2>
+      <p>تحت إشراف الأستاذ الدكتورة نجلاء سعيد محمد أحمد</p>
+    </div>
+
+    <div class="team-cards">
+      <!-- Student 1 -->
+      <div class="team-card" style="--tc:#00e5ff">
+        <div class="neon-ring"></div><div class="neon-ring"></div><div class="neon-ring"></div>
+        <div class="team-avatar">👩‍🎓</div>
+        <div class="team-name">آية فاروق محمد أحمد</div>
+        <div class="team-role">⬡ تصميم المحتوى التفاعلي</div>
+        <div class="team-desc">مسؤولة عن تصميم المحتوى التعليمي وإعداد الوحدات التدريسية وربطها بمعايير تكنولوجيا التعليم</div>
+      </div>
+      <!-- Student 2 -->
+      <div class="team-card" style="--tc:#9933ff">
+        <div class="neon-ring"></div><div class="neon-ring"></div><div class="neon-ring"></div>
+        <div class="team-avatar">👩‍💻</div>
+        <div class="team-name">رنيم حسام الدين عطية</div>
+        <div class="team-role">⬡ تطوير واجهة المستخدم</div>
+        <div class="team-desc">مسؤولة عن تطوير واجهات المستخدم والتجربة التفاعلية وضمان سهولة الاستخدام لجميع المستخدمين</div>
+      </div>
+      <!-- Student 3 -->
+      <div class="team-card" style="--tc:#00ff88">
+        <div class="neon-ring"></div><div class="neon-ring"></div><div class="neon-ring"></div>
+        <div class="team-avatar">👩‍🔬</div>
+        <div class="team-name">مريم ناصر علي محمد</div>
+        <div class="team-role">⬡ تكامل الألعاب والتقييم</div>
+        <div class="team-desc">مسؤولة عن دمج الألعاب التعليمية ومنظومة التقييم وبطاقات الأوسمة والشهادات الرقمية</div>
+      </div>
+    </div>
+
+    <div class="prof-card">
+      <div class="prof-ava">👩‍🏫</div>
+      <div class="prof-name">أ.د. نجلاء سعيد محمد أحمد</div>
+      <div class="prof-title">
+        أستاذ تكنولوجيا التعليم<br>
+        كلية التربية النوعية – جامعة الزقازيق<br>
+        المشرف الأكاديمي على المنصة التعليمية لـ VEXcode VR
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODULES ── -->
+  <div id="view-mod0" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ١</span><h2>📘 التعرف على VEXcode VR</h2><p>مقدمة عن المقرر والوصول إلى الموقع واستكشاف واجهة البرنامج</p></div>
+    <div class="cb">
+      <h3>الوصول إلى الموقع</h3>
+      <p>يتم فتح الموقع من خلال الرابط <strong style="color:var(--cyan)">vr.vex.com</strong> وبعدها يظهر الموقع ويمكن البدء في استكشاف الأنشطة المتاحة.</p>
+      <div class="info-box">💡 لرؤية الأنشطة نذهب إلى <strong>Select Playground</strong>؛ ستظهر أنشطة "premium" في الأعلى وأنشطة مجانية في الأسفل.</div>
+      <h3>قوائم البرمجة (البلوكات)</h3>
+      <ul>
+        <li><strong>DriveTrain</strong> – نظام الدفع والسرعة لتحديد سرعة الروبوت وقدرة دفعه</li>
+        <li><strong>Looks</strong> – نظام العرض وأوامر القلم والطباعة</li>
+        <li><strong>Control</strong> – للتحكم: Repeat، Repeat Until، If/Else، Wait</li>
+        <li><strong>Sensing</strong> – الاستشعار: الحساسات، العين الأمامية، العين السفلية</li>
+        <li><strong>Operators</strong> – العمليات الحسابية والمنطقية (+، ×، √، المقارنة)</li>
+        <li><strong>Variables</strong> – المتغيرات: إنشاؤها واستخدامها</li>
+        <li><strong>My Blocks</strong> – الكتل البرمجية المخصصة التي تبنيها أنت</li>
+      </ul>
+      <div class="step-box">
+        <div class="step-title">🎯 أول كود في VEXcode VR</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">نسخ</button>
+when started
+  Set Drive Velocity → 100%
+  Set Turn Velocity → 100%
+        </div>
+      </div>
+      <h3>الـ Tutorials والمصادر</h3>
+      <p>يوجد قسم <strong>Tutorials</strong> يوفر شرحاً كاملاً للموقع خطوة بخطوة مع أمثلة تطبيقية تفاعلية.</p>
+    </div>
+  </div>
+
+  <div id="view-mod1" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٢</span><h2>📦 نشاط Castle Crasher</h2><p>برمجة الروبوت ليتحرك بمسار محدد ويكسر جميع الصناديق</p></div>
+    <div class="cb">
+      <h3>التعريف بالنشاط</h3>
+      <p>نشاط Castle Crasher يُبرمج الروبوت ليتحرك بمسار محدد (يمين، شمال، فوق، تحت) ليكسر جميع الصناديق في الخريطة.</p>
+      <div class="warn-box">⚠️ المسافات تُحدد بالتجربة المتكررة، جرب وعدّل حتى تجد الرقم المناسب!</div>
+      <h3>خطوات البرمجة</h3>
+      <div class="step-box">
+        <div class="step-title">⚙️ الإعداد والتحرك</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">نسخ</button>
+Set Drive Velocity → 100%
+Set Turn Velocity → 100%
+Drive Forward → 1550
+Drive Reverse → 1550    (العودة)
+Turn Right → 90°
+Drive Forward → 700
+Turn Left → 90°
+Drive Forward → 1550
+Turn Left → 90°
+Drive Forward → 1550
+Turn Left → 90°
+Drive Forward → 1550    (النهاية)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-mod2" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٣</span><h2>⬛ رسم الأشكال – المربع</h2><p>رسم مربع باستخدام Grid وأوامر القلم وحلقة التكرار</p></div>
+    <div class="cb">
+      <h3>إعداد بيئة العمل</h3>
+      <p>نختار من Select Playground → <strong>Grid Map</strong> خريطة فارغة للعمل عليها. نعمل لها Hide لتوسيع مساحة العمل.</p>
+      <h3>خطوات رسم المربع</h3>
+      <div class="step-box">
+        <div class="step-title">✏️ الكود الكامل</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">نسخ</button>
+Set Drive Velocity → 500
+Move Pen → UP
+Drive Forward → 400
+Turn Right → 90°
+Drive Forward → 400
+Move Pen → DOWN
+Set Pen Color → Blue
+Repeat (4)
+  Drive Forward → 800
+  Turn Left → 90°
+        </div>
+      </div>
+      <div class="info-box">🔄 <strong>حلقة Repeat</strong> توفر عليك كتابة نفس الأوامر 4 مرات! ضع الضلع والزاوية داخلها وحددها × 4</div>
+    </div>
+  </div>
+
+  <div id="view-mod3" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٤</span><h2>△ Shape Tracer – المثلثات</h2><p>رسم أنواع المثلثات وتطبيق نظرية فيثاغورس</p></div>
+    <div class="cb">
+      <h3>رسم المثلث قائم الزاوية – نقطة A</h3>
+      <div class="info-box">🔢 الزوايا الداخلية: 90°، 45°، 45° | الزاوية الخارجية = 180 - الداخلية</div>
+      <div class="step-box">
+        <div class="step-title">📐 الكود</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">نسخ</button>
+Move Pen Down
+Drive Forward → 500
+Turn Right → 135°     (180 - 45)
+Drive Forward → sqrt(500*500 + 500*500)
+Turn Right → 135°
+Drive Forward → 500
+Turn Right → 360°
+        </div>
+      </div>
+      <h3>رسم المثلث متساوي الأضلاع – نقطة B</h3>
+      <div class="step-box">
+        <div class="step-title">📐 الكود</div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">نسخ</button>
+Move Pen Down
+Repeat (3)
+  Drive Forward → 500
+  Turn Right → 120°     (180 - 60)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-mod4" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٥</span><h2>⬠ الأشكال المتعددة الأضلاع</h2><p>الخماسي، السداسي، والكتلة المخصصة Custom Block</p></div>
+    <div class="cb">
+      <h3>الشكل الخماسي – نقطة D</h3>
+      <div class="step-box"><div class="step-title">⚙️ الكود</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Move Pen Down
+Repeat (5)
+  Drive Forward → 340
+  Turn Right → 72°     (360/5)</div></div>
+      <h3>الشكل السداسي – نقطة E</h3>
+      <div class="step-box"><div class="step-title">⚙️ الكود</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Move Pen Down
+Repeat (6)
+  Drive Forward → 290
+  Turn Right → (360 / 6)   ← Operators ÷</div></div>
+      <h3>Custom Block – يرسم أي مضلع!</h3>
+      <div class="step-box"><div class="step-title">✨ My Blocks → Make a Block</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Block Name: Poly
+Input (number): num_sides
+Input (number): len
+─────────────────────
+Repeat → num_sides
+  Drive Forward → len
+  Turn Right → (360 / num_sides)</div></div>
+      <div class="info-box">✨ هذه الكتلة ترسم أي شكل! ثماني = Poly(8, 300) – سباعي = Poly(7, 320)</div>
+    </div>
+  </div>
+
+  <div id="view-mod5" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٦</span><h2>➕ الأشكال المركبة</h2><p>شكل الزائد، متوازي الأضلاع، والمثلثان المتلاقيان</p></div>
+    <div class="cb">
+      <h3>شكل الزائد (+) – نقطة G</h3>
+      <div class="step-box"><div class="step-title">⚙️ الكود</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Set Pen Color → Green
+Repeat (4)
+  Drive Forward → 190
+  Turn Right → 90°
+  Drive Forward → 190
+  Turn Left → 90°</div></div>
+      <h3>متوازي الأضلاع – نقطة H</h3>
+      <div class="step-box"><div class="step-title">⚙️ الكود</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Set Pen Color → Blue
+Repeat (2)
+  Drive Forward → 200
+  Turn Right → 120°     (زاوية داخلية 60°)
+  Drive Forward → 675
+  Turn Right → 60°</div></div>
+    </div>
+  </div>
+
+  <div id="view-mod6" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٧</span><h2>🧩 Wall Maze</h2><p>برمجة الروبوت للمشي في متاهة الجدار باستخدام المتغيرات</p></div>
+    <div class="cb">
+      <div class="warn-box">⚠️ اسم المتغير "Distanc" (بدون E في الآخر) بسبب حد الأحرف في النسخة الجديدة للموقع</div>
+      <div class="step-box"><div class="step-title">📦 المتغير والكود</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Set Drive Velocity → 100%
+Make Variable → "Distanc"
+Set Distanc = 250
+─────────────────────
+Drive Forward → Distanc × 1
+Turn Left → 90°
+Drive Forward → Distanc × 1
+Turn Right → 90°
+Drive Forward → Distanc × 3
+Turn Left → 90°
+Drive Forward → Distanc × 4
+...
+Turn Left → 360°</div></div>
+    </div>
+  </div>
+
+  <div id="view-mod7" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٨</span><h2>🔍 Line Detector – الجزء الأول</h2><p>اكتشاف وعد الخطوط السوداء باستخدام حساسات الروبوت</p></div>
+    <div class="cb">
+      <h3>عدّ الخطوط السوداء</h3>
+      <div class="step-box"><div class="step-title">⚙️ الكود الكامل</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Make Variable → "num_black_line"
+Set num_black_line = 0
+Drive Forward
+Repeat Until → Left Bumper Pressed
+  If → Down Eye Brightness < 10
+    Wait Until → Down Eye Brightness > 90
+    Change num_black_line by 1
+Clear all rows
+Print "The number of black lines is"
+Print num_black_line
+Stop Driving
+Stop Project</div></div>
+      <div class="info-box">✅ النتيجة عند تشغيل الكود: <strong>The number of black lines is 5</strong></div>
+    </div>
+  </div>
+
+  <div id="view-mod8" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ٩</span><h2>🎨 Line Detector – الجزء الثاني</h2><p>عد الخطوط الملونة وطباعة الإجمالي الكلي</p></div>
+    <div class="cb">
+      <div class="step-box"><div class="step-title">⚙️ كود الألوان</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Variables: blue, green, red
+Clear all rows
+Drive Forward
+Repeat Until → Left Bumper Pressed
+  If → Down Eye Brightness < 100%
+    Wait Until → Down Eye Brightness > 99
+    If → Down Eye Detect Green → Change num_green by 1
+    If → Down Eye Detect Red   → Change num_red by 1
+    If → Down Eye Detect Blue  → Change num_blue by 1
+Stop Driving
+Print "total numbers of lines:"
+Print (num_green + num_red + num_blue)
+Stop Project</div></div>
+      <div class="info-box">✅ نتيجة التجربة: 3 خضراء + 3 حمراء + 2 زرقاء = الإجمالي 8 خطوط</div>
+      <div class="warn-box">⚠️ اكتب بيانات المشاركة باللغة الإنجليزية عند الحفظ كـ PDF</div>
+    </div>
+  </div>
+
+  <div id="view-mod9" class="view" style="display:none">
+    <div class="ph"><span class="badge">الوحدة ١٠</span><h2>🌀 Dynamic Wall Maze</h2><p>كود واحد ذكي يحل جميع أشكال المتاهة الديناميكية</p></div>
+    <div class="cb">
+      <div class="info-box">✨ "Dynamic" = في كل Refresh تتغير المتاهة تلقائياً – نكتب كوداً واحداً يعمل مع كل الأشكال!</div>
+      <div class="step-box"><div class="step-title">⚙️ الكود الذكي</div><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">نسخ</button>Set Drive Velocity → 100%
+Set Turn Velocity → 100%
+Turn Right → 90°
+─────────────────────────
+While NOT (Down Eye Detect Red)
+  If Front Distance (mm) > 260
+    Drive Forward → 250
+    Turn Right → 90°
+  Else
+    Turn Left → 90°</div></div>
+      <h3>حساسات الروبوت</h3>
+      <ul>
+        <li><strong>Front Eye</strong> – لاكتشاف جدران المتاهة من خلال درجة التباين</li>
+        <li><strong>Down Eye</strong> – لاكتشاف الخطوط والألوان على سطح الخريطة</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ── PRE-TEST ── -->
+  <div id="view-pretest" class="view" style="display:none">
+    <div class="ph"><span class="badge">قبلي</span><h2>📝 الاختبار القبلي</h2><p>20 سؤال – اختبر معلوماتك قبل الدراسة</p></div>
+    <div id="pre-area">
+      <div class="test-hdr">
+        <div><div style="font-size:13px;color:var(--text2);margin-bottom:3px">الاختبار القبلي</div><div style="font-size:11px;color:var(--text3)">اقرأ كل سؤال جيداً</div></div>
+        <div class="test-timer" id="pre-timer">⏱ 20:00</div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="pre-prog" style="width:5%"></div></div>
+      <div id="pre-qs"></div>
+      <button class="btn-submit" onclick="submitTest('pre')">✅ تسليم الاختبار</button>
+    </div>
+    <div class="test-result" id="pre-result">
+      <span class="res-score" id="pre-sc">0%</span>
+      <div class="res-grade" id="pre-grd"></div>
+      <p style="color:var(--text3);font-size:13px;" id="pre-msg2"></p>
+      <button class="btn" style="margin-top:18px" onclick="nav('posttest')">انتقل للبعدي ←</button>
+    </div>
+  </div>
+
+  <!-- ── POST-TEST ── -->
+  <div id="view-posttest" class="view" style="display:none">
+    <div class="ph"><span class="badge">بعدي</span><h2>✅ الاختبار البعدي</h2><p>20 سؤال – تقييم شامل بعد الدراسة</p></div>
+    <div id="post-area">
+      <div class="test-hdr">
+        <div><div style="font-size:13px;color:var(--text2);margin-bottom:3px">الاختبار البعدي</div><div style="font-size:11px;color:var(--text3)">أجب على جميع الأسئلة</div></div>
+        <div class="test-timer" id="post-timer">⏱ 25:00</div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="post-prog" style="width:5%"></div></div>
+      <div id="post-qs"></div>
+      <button class="btn-submit" onclick="submitTest('post')">✅ تسليم الاختبار</button>
+    </div>
+    <div class="test-result" id="post-result">
+      <span class="res-score" id="post-sc">0%</span>
+      <div class="res-grade" id="post-grd"></div>
+      <p style="color:var(--text3);font-size:13px;" id="post-msg2"></p>
+      <button class="btn btn-gold" style="margin-top:18px" onclick="nav('certificate')">🎓 استلام الشهادة ←</button>
+    </div>
+  </div>
+
+  <!-- ── SKILLS ── -->
+  <div id="view-skills" class="view" style="display:none">
+    <div class="ph"><span class="badge">مهارات</span><h2>🔧 مهارات بناء الروبوت التعليمي</h2><p>المهارات الأساسية اللازمة لبناء وبرمجة الروبوت بكفاءة</p></div>
+    <div class="skills-grid">
+      <div class="skill-card"><span class="sk-icon">💻</span><h4>البرمجة البلوكية</h4><p>إتقان استخدام البلوكات البرمجية في VEXcode VR</p><div class="sk-level"><div class="sk-fill" style="width:90%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">📐</span><h4>الهندسة وحساب الزوايا</h4><p>الزوايا الداخلية والخارجية للأشكال الهندسية</p><div class="sk-level"><div class="sk-fill" style="width:80%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">🔄</span><h4>حلقات التكرار</h4><p>Repeat وWhile وRepeat Until لتقليل الكود</p><div class="sk-level"><div class="sk-fill" style="width:85%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">📊</span><h4>المتغيرات والبيانات</h4><p>إنشاء المتغيرات واستخدامها لتخزين القيم</p><div class="sk-level"><div class="sk-fill" style="width:75%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">👁️</span><h4>الحساسات والاستشعار</h4><p>توظيف العين الأمامية والسفلية لاكتشاف البيئة</p><div class="sk-level"><div class="sk-fill" style="width:70%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">🧩</span><h4>الكتل المخصصة</h4><p>بناء Custom Blocks لإعادة الاستخدام</p><div class="sk-level"><div class="sk-fill" style="width:65%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">🔀</span><h4>الشروط والمنطق</h4><p>If/Else والشروط المنطقية لتحكم ذكي</p><div class="sk-level"><div class="sk-fill" style="width:78%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">🚗</span><h4>التحكم في الحركة</h4><p>ضبط السرعة والمسافات والزوايا بدقة</p><div class="sk-level"><div class="sk-fill" style="width:88%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">🔢</span><h4>العمليات الحسابية</h4><p>Operators: جمع، ضرب، قسمة، sqrt</p><div class="sk-level"><div class="sk-fill" style="width:72%"></div></div></div>
+      <div class="skill-card"><span class="sk-icon">💡</span><h4>التفكير الحسابي</h4><p>تحليل المشكلة وتقسيمها لخطوات برمجية</p><div class="sk-level"><div class="sk-fill" style="width:82%"></div></div></div>
+    </div>
+  </div>
+
+  <!-- ── EVAL CARD ── -->
+  <div id="view-evalcard" class="view" style="display:none">
+    <div class="ph"><span class="badge">تقييم</span><h2>📋 بطاقة تقييم الروبوت التعليمي</h2><p>تقييم شامل لمهارات الطالب في بناء وبرمجة الروبوت</p></div>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
+        <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:6px;">اسم الطالب</label><input id="ev-name" type="text" placeholder="أدخل الاسم" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:13px;outline:none;"></div>
+        <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:6px;">التاريخ</label><input id="ev-date" type="date" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:13px;outline:none;direction:ltr;"></div>
+      </div>
+      <table class="eval-table">
+        <thead><tr><th>#</th><th>المهارة التقييمية</th><th>ممتاز(5)</th><th>جيدجداً(4)</th><th>جيد(3)</th><th>مقبول(2)</th><th>ضعيف(1)</th><th>الدرجة</th></tr></thead>
+        <tbody id="ev-tbody"></tbody>
+        <tfoot><tr><td colspan="7" style="text-align:center;font-weight:700;color:var(--gold);background:var(--bg3);">المجموع الكلي</td><td style="background:var(--bg3);"><span id="ev-total" style="font-family:'Orbitron',sans-serif;font-size:15px;color:var(--cyan);font-weight:700;">0</span><span style="font-size:10px;color:var(--text3);">/60</span></td></tr></tfoot>
+      </table>
+      <div style="text-align:center;margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn" onclick="window.print()">🖨️ طباعة</button>
+        <button class="btn btn-ghost" onclick="resetEval()">🔄 إعادة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BADGE CENTER ── -->
+  <div id="view-badge-center" class="view" style="display:none">
+    <div class="ph"><span class="badge">الأوسمة</span><h2>🏅 مركز الأوسمة الرقمية</h2><p>اكسب الأوسمة بإكمال الوحدات والألعاب والاختبارات</p></div>
+    <div class="badges-grid" id="badges-grid"></div>
+  </div>
+
+  <!-- ── CERTIFICATE ── -->
+  <div id="view-certificate" class="view" style="display:none">
+    <div class="ph"><span class="badge">الشهادة</span><h2>🎓 الشهادة النهائية</h2><p>شهادة إتمام مقرر تصميم وإنتاج الروبوت التعليمي</p></div>
+    <div class="cert-preview" id="cert-preview">
+      <div class="cert-univ">جامعة الزقازيق – كلية التربية النوعية</div>
+      <div class="cert-title">شهادة إتمام</div>
+      <div class="cert-sub">مقرر: تصميم وإنتاج الروبوت التعليمي باستخدام VEXcode VR</div>
+      <div class="cert-name-box">
+        <div class="cert-name-lbl">تُمنح هذه الشهادة للطالب/ة</div>
+        <div class="cert-student-name" id="cert-sname">—</div>
+      </div>
+      <div class="cert-body">
+        بناءً على استكماله/ا لجميع وحدات المقرر التعليمي بنجاح، وإتقانه/ا مهارات برمجة الروبوتات التعليمية باستخدام منصة VEXcode VR، والتي تشمل: رسم الأشكال الهندسية، حل المتاهات الذكية، استخدام الحساسات وحلقات التكرار والمتغيرات البرمجية.
+      </div>
+      <div class="cert-sig">
+        <div class="cert-sig-item">
+          <div class="cert-sig-line"></div>
+          <div class="cert-sig-name">أ.د. نجلاء سعيد محمد أحمد</div>
+          <div class="cert-sig-role">أستاذ تكنولوجيا التعليم – إشراف أكاديمي</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:32px;margin-bottom:4px">🤖</div>
+          <div style="font-family:'Orbitron',sans-serif;font-size:12px;color:var(--cyan);">VEXcode VR</div>
+        </div>
+        <div class="cert-sig-item">
+          <div class="cert-sig-line"></div>
+          <div class="cert-sig-name" id="cert-date-sig">—</div>
+          <div class="cert-sig-role">تاريخ الإصدار</div>
+        </div>
+      </div>
+      <div class="cert-team">
+        إعداد وتنفيذ: آية فاروق محمد أحمد • رنيم حسام الدين عطية • مريم ناصر علي محمد
+      </div>
+    </div>
+    <div style="text-align:center;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-gold" onclick="generatePDF()">📄 تنزيل PDF</button>
+      <button class="btn" onclick="window.print()">🖨️ طباعة</button>
+    </div>
+  </div>
+
+  <!-- ── GAMES LAB ── -->
+  <div id="view-games" class="view" style="display:none">
+    <div class="ph"><span class="badge">مختبر التحديات</span><h2>🎮 مختبر الألعاب التعليمية</h2><p>اختبر مهاراتك في برمجة الروبوت من خلال الألعاب التفاعلية</p></div>
+    <div class="game-selector">
+      <div class="game-sel-card" id="gsc-maze" onclick="selectGame('maze')">
+        <span class="gsc-icon">🤖</span>
+        <div class="gsc-name">متاهة الروبوت</div>
+        <div class="gsc-desc">اختر الكود الصح وقود الروبوت عبر 5 مستويات متصاعدة</div>
+        <div class="gsc-score" id="maze-score-badge">لم تلعب بعد</div>
+      </div>
+      <div class="game-sel-card" id="gsc-commander" onclick="selectGame('commander')">
+        <span class="gsc-icon">⚔️</span>
+        <div class="gsc-name">قائد الروبوت</div>
+        <div class="gsc-desc">أجب على أسئلة 6 مهام وأتقن برمجة VEXcode VR</div>
+        <div class="gsc-score" id="cmd-score-badge">لم تلعب بعد</div>
+      </div>
+    </div>
+    <div class="game-frame-wrap" id="game-frame-wrap">
+      <div class="game-frame-hdr">
+        <span class="gfh-title" id="game-frame-title">اختر لعبة</span>
+        <span class="gfh-msg" id="game-msg">نتائجك ستُحفظ تلقائياً عند الفوز 🏆</span>
+      </div>
+      <div class="no-game-msg" id="no-game">
+        <span style="font-size:48px">🎮</span>
+        اختر لعبة من القائمة أعلاه لتبدأ التحدي!
+      </div>
+      <iframe id="game-iframe" style="display:none"></iframe>
+    </div>
+  </div>
+
+  <!-- ── CHATBOT ── -->
+  <div id="view-chatbot" class="view" style="display:none">
+    <div class="ph"><span class="badge">مساعد ذكي</span><h2>🤖 البروفيسور الآلي</h2><p>مساعد ذكي متخصص في VEXcode VR يرشدك بدون أن يعطيك الحلول مباشرة</p></div>
+    <div class="chat-wrap">
+      <div class="chat-hdr">
+        <div class="chat-ava">🤖</div>
+        <div class="chat-ava-info">
+          <h4>البروفيسور VEX</h4>
+          <p>متصل ومستعد للتوجيه الأكاديمي</p>
+        </div>
+      </div>
+      <div class="chat-quickbtns">
+        <button class="qbtn" onclick="quickMsg('ما هو VEXcode VR وكيف أبدأ؟')">ما هو VEXcode VR؟</button>
+        <button class="qbtn" onclick="quickMsg('ساعدني أفهم كيف أرسم مربع')">رسم المربع</button>
+        <button class="qbtn" onclick="quickMsg('لا أفهم الزاوية الخارجية، ساعدني')">الزوايا الخارجية</button>
+        <button class="qbtn" onclick="quickMsg('ما الفرق بين Repeat و While؟')">Repeat vs While</button>
+        <button class="qbtn" onclick="quickMsg('كيف تعمل المتغيرات Variables؟')">المتغيرات</button>
+        <button class="qbtn" onclick="quickMsg('من صنع هذا الموقع؟')">من صنع الموقع؟</button>
+      </div>
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="msg bot">
+          <div class="msg-bubble">مرحباً! 👋 أنا <strong>البروفيسور VEX</strong>، مساعدك الأكاديمي في مقرر تصميم وإنتاج الروبوت التعليمي.<br><br>أسلوبي في التعليم قائم على <strong>التوجيه لا الإجابة المباشرة</strong> – سأطرح عليك أسئلة تحفّز تفكيرك وتقودك للإجابة بنفسك!<br><br>ما الذي تريد تعلمه اليوم؟ 🚀</div>
+          <div class="msg-time">الآن</div>
+        </div>
+      </div>
+      <div class="typing-ind" id="typing-ind">
+        <div class="typing-bubble"><div class="td"></div><div class="td"></div><div class="td"></div></div>
+      </div>
+      <div class="chat-input-area">
+        <textarea class="chat-in" id="chat-in" placeholder="اكتب سؤالك هنا..." rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'"></textarea>
+        <button class="btn-send" id="btn-send" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       مختبر الأدوات الذكية  |  Smart Tools Lab
+  ══════════════════════════════════════════════════════ -->
+  <div id="view-smarttools" class="view" style="display:none">
+
+    <!-- ── Page Header ── -->
+    <div class="ph">
+      <span class="badge">أدوات ذكاء اصطناعي</span>
+      <h2>🪄 مختبر الأدوات الذكية</h2>
+      <p>منظومة متكاملة من أدوات الذكاء الاصطناعي تُعزز تجربتك في برمجة الروبوتات وإنتاج المحتوى التعليمي</p>
+    </div>
+
+    <!-- ── Hero Banner ── -->
+    <div class="stl-hero">
+      <div class="stl-hero-grid">
+        <div>
+          <h2>ادمج الذكاء الاصطناعي في تعلّمك البرمجي</h2>
+          <p>هذا المختبر يُقدّم أفضل أدوات الذكاء الاصطناعي التوليدي مُصنَّفةً خصيصاً لطلاب ومعلمي منصة VEXcode VR – من ابتكار المحتوى إلى إنتاج فيديوهات الشرح الاحترافية.</p>
+          <div class="stl-stat-row">
+            <div class="stl-stat-pill">🤖 8 أدوات ذكية</div>
+            <div class="stl-stat-pill">📂 4 أقسام تخصصية</div>
+            <div class="stl-stat-pill">🌐 مجانية جزئياً أو كلياً</div>
+            <div class="stl-stat-pill">✅ موثوقة أكاديمياً</div>
+          </div>
+        </div>
+        <div class="stl-hero-icon">🪄</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         القسم 1: ابتكار المحتوى التعليمي
+    ══════════════════════════════════════ -->
+    <div class="stl-section">
+      <div class="stl-section-hdr" style="--section-color:var(--cyan)">
+        <div class="stl-section-icon-wrap" style="--section-color:var(--cyan)">✨</div>
+        <div>
+          <h3>ابتكار المحتوى التعليمي</h3>
+          <p>أدوات لتحويل أفكارك البرمجية إلى عروض ودورات تفاعلية جاهزة للعرض والنشر</p>
+        </div>
+      </div>
+
+      <div class="stl-tools-grid">
+
+        <!-- Gamma AI -->
+        <div class="stl-tool-card" style="--tool-color:#00c4ff">
+          <div class="stl-ribbon">الأشهر</div>
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">⚡</div>
+            <div>
+              <span class="stl-tool-name">Gamma AI</span>
+              <span class="stl-tool-type">إنشاء عروض ومواقع بالذكاء الاصطناعي</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            لتحويل أفكارك البرمجية حول الروبوتات إلى عروض تقديمية ومواقع مصغرة بلمسة عصرية. أدخل فكرتك بالعربية واحصل على عرض احترافي في ثوانٍ.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">عروض PPT</span>
+            <span class="stl-chip">مواقع مصغرة</span>
+            <span class="stl-chip">يدعم العربية</span>
+            <span class="stl-chip">مجاني جزئياً</span>
+          </div>
+          <a class="stl-tool-cta" href="https://gamma.app" target="_blank" rel="noopener">
+            <span>افتح Gamma AI</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+        <!-- Mindsmith -->
+        <div class="stl-tool-card" style="--tool-color:#a855f7">
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">🧠</div>
+            <div>
+              <span class="stl-tool-name">Mindsmith</span>
+              <span class="stl-tool-type">دورات تدريبية بالذكاء الاصطناعي</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            لتصميم دورات تدريبية تفاعلية لمنطق البرمجة باستخدام الذكاء الاصطناعي التوليدي. حوّل وحدات VEXcode VR إلى تجربة تعلّم تفاعلية منظّمة.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">دورات تفاعلية</span>
+            <span class="stl-chip">خرائط ذهنية</span>
+            <span class="stl-chip">محتوى SCORM</span>
+            <span class="stl-chip">سهل الاستخدام</span>
+          </div>
+          <a class="stl-tool-cta" href="https://mindsmith.ai" target="_blank" rel="noopener">
+            <span>افتح Mindsmith</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+      </div>
+    </div><!-- /section 1 -->
+
+    <!-- ══════════════════════════════════════
+         القسم 2: مساعد البرمجة والبحث
+    ══════════════════════════════════════ -->
+    <div class="stl-section">
+      <div class="stl-section-hdr" style="--section-color:var(--green)">
+        <div class="stl-section-icon-wrap" style="--section-color:var(--green)">🔬</div>
+        <div>
+          <h3>مساعد البرمجة والبحث</h3>
+          <p>أدوات تُعمّق فهمك للخوارزميات وتحوّل المواد النصية إلى أنشطة تعليمية تفاعلية</p>
+        </div>
+      </div>
+
+      <div class="stl-tools-grid">
+
+        <!-- Perplexity AI -->
+        <div class="stl-tool-card" style="--tool-color:#00e87a">
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">🔍</div>
+            <div>
+              <span class="stl-tool-name">Perplexity AI</span>
+              <span class="stl-tool-type">بحث وإجابات تقنية موثّقة</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            رفيقك الذكي لفهم خوارزميات VEXcode والحصول على إجابات تقنية موثقة بمصادرها. اسأله مباشرة عن أوامر الروبوت واحصل على شرح فوري مُدعَّم بالمراجع.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">إجابات موثّقة</span>
+            <span class="stl-chip">بحث في الوقت الفعلي</span>
+            <span class="stl-chip">مجاني</span>
+            <span class="stl-chip">دعم عربي</span>
+          </div>
+          <a class="stl-tool-cta" href="https://perplexity.ai" target="_blank" rel="noopener">
+            <span>افتح Perplexity AI</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+        <!-- Nolej AI -->
+        <div class="stl-tool-card" style="--tool-color:#34d399">
+          <div class="stl-ribbon" style="background:linear-gradient(135deg,#34d399,#059669);color:#fff">مميّز</div>
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">📚</div>
+            <div>
+              <span class="stl-tool-name">Nolej AI</span>
+              <span class="stl-tool-type">تحويل المحتوى إلى أنشطة ذكية</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            لتحويل دروس المحاكاة والملفات النصية إلى أنشطة تعليمية ذكية. ارفع ملف وحداتك وستُولّد Nolej أسئلة تفاعلية وخرائط مفاهيمية وبطاقات تعلّم تلقائياً.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">رفع ملفات PDF</span>
+            <span class="stl-chip">أسئلة تلقائية</span>
+            <span class="stl-chip">بطاقات تعلّم</span>
+            <span class="stl-chip">تصدير SCORM</span>
+          </div>
+          <a class="stl-tool-cta" href="https://nolej.io" target="_blank" rel="noopener">
+            <span>افتح Nolej AI</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+      </div>
+    </div><!-- /section 2 -->
+
+    <!-- ══════════════════════════════════════
+         القسم 3: التصميم المرئي والواجهات
+    ══════════════════════════════════════ -->
+    <div class="stl-section">
+      <div class="stl-section-hdr" style="--section-color:var(--gold)">
+        <div class="stl-section-icon-wrap" style="--section-color:var(--gold)">🎨</div>
+        <div>
+          <h3>التصميم المرئي والواجهات</h3>
+          <p>أدوات لبناء هوية بصرية احترافية لمشاريعك البرمجية والمنافسات الروبوتية</p>
+        </div>
+      </div>
+
+      <div class="stl-tools-grid">
+
+        <!-- Leonardo.ai -->
+        <div class="stl-tool-card" style="--tool-color:#f59e0b">
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">🖼️</div>
+            <div>
+              <span class="stl-tool-name">Leonardo.ai</span>
+              <span class="stl-tool-type">توليد صور وأيقونات بالذكاء الاصطناعي</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            لتوليد أيقونات تقنية وخلفيات مستقبلية لمشاريع البرمجة والمنافسات. أنشئ صوراً عالية الجودة للروبوتات والأشكال الهندسية بمجرد وصف فكرتك.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">نمط Futuristic</span>
+            <span class="stl-chip">أيقونات تقنية</span>
+            <span class="stl-chip">دقة 4K</span>
+            <span class="stl-chip">رصيد مجاني يومي</span>
+          </div>
+          <a class="stl-tool-cta" href="https://leonardo.ai" target="_blank" rel="noopener">
+            <span>افتح Leonardo.ai</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+        <!-- Recraft.ai -->
+        <div class="stl-tool-card" style="--tool-color:#fbbf24">
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">✏️</div>
+            <div>
+              <span class="stl-tool-name">Recraft.ai</span>
+              <span class="stl-tool-type">رسوم متجهة Vector احترافية</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            لتصميم رسومات متجهة (Vector) احترافية تخدم شروحاتك الهندسية. مثالية لإنشاء مخططات الأشكال الهندسية وخرائط المتاهات وأيقونات المشاريع بدقة لا محدودة.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">SVG / Vector</span>
+            <span class="stl-chip">مخططات هندسية</span>
+            <span class="stl-chip">تصدير متعدد</span>
+            <span class="stl-chip">مجاني كلياً</span>
+          </div>
+          <a class="stl-tool-cta" href="https://recraft.ai" target="_blank" rel="noopener">
+            <span>افتح Recraft.ai</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+      </div>
+    </div><!-- /section 3 -->
+
+    <!-- ══════════════════════════════════════
+         القسم 4: الإنتاج المرئي الافتراضي
+    ══════════════════════════════════════ -->
+    <div class="stl-section">
+      <div class="stl-section-hdr" style="--section-color:var(--danger)">
+        <div class="stl-section-icon-wrap" style="--section-color:var(--danger)">🎬</div>
+        <div>
+          <h3>الإنتاج المرئي الافتراضي</h3>
+          <p>أدوات لشرح الدروس بأسلوب سينمائي وإضافة تأثيرات احترافية على فيديوهاتك التعليمية</p>
+        </div>
+      </div>
+
+      <div class="stl-tools-grid">
+
+        <!-- HeyGen -->
+        <div class="stl-tool-card" style="--tool-color:#ff6060">
+          <div class="stl-ribbon" style="background:linear-gradient(135deg,#ff4466,#cc1133)">الأكثر طلباً</div>
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">🧑‍🏫</div>
+            <div>
+              <span class="stl-tool-name">HeyGen</span>
+              <span class="stl-tool-type">مدرّب افتراضي بالذكاء الاصطناعي</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            لإنشاء مدرب افتراضي يشرح أكواد الـ Blocks بأسلوب سينمائي واقعي. حوّل نصوص الوحدات إلى فيديوهات شرح بشخصية افتراضية تتكلم العربية بطلاقة.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">شخصية افتراضية</span>
+            <span class="stl-chip">دعم العربية</span>
+            <span class="stl-chip">نص → فيديو</span>
+            <span class="stl-chip">جودة سينمائية</span>
+          </div>
+          <a class="stl-tool-cta" href="https://heygen.com" target="_blank" rel="noopener">
+            <span>افتح HeyGen</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+        <!-- Runway -->
+        <div class="stl-tool-card" style="--tool-color:#ff8c42">
+          <div class="stl-tool-logo-row">
+            <div class="stl-tool-logo">🎞️</div>
+            <div>
+              <span class="stl-tool-name">Runway</span>
+              <span class="stl-tool-type">تأثيرات بصرية سينمائية بالذكاء الاصطناعي</span>
+            </div>
+          </div>
+          <p class="stl-tool-desc">
+            لإضافة تأثيرات بصرية سينمائية على فيديوهات تجارب الروبوتات الخاصة بك. سجّل تجربة الروبوت ثم اجعلها تبدو كمشهد من فيلم علمي خيالي.
+          </p>
+          <div class="stl-tool-chips">
+            <span class="stl-chip">فيديو AI</span>
+            <span class="stl-chip">تأثيرات بصرية</span>
+            <span class="stl-chip">تحرير احترافي</span>
+            <span class="stl-chip">رصيد مجاني</span>
+          </div>
+          <a class="stl-tool-cta" href="https://runwayml.com" target="_blank" rel="noopener">
+            <span>افتح Runway</span>
+            <span class="stl-tool-cta-arrow">←</span>
+          </a>
+        </div>
+
+      </div>
+    </div><!-- /section 4 -->
+
+    <!-- ── Usage Tip ── -->
+    <div class="stl-tip-bar">
+      <span class="stl-tip-icon">💡</span>
+      <div class="stl-tip-body">
+        <strong>نصيحة:</strong> ابدأ بـ <strong>Perplexity AI</strong> لفهم المفاهيم، ثم استخدم <strong>Gamma AI</strong> لعرض مشروعك، واختتم بـ <strong>HeyGen</strong> لإنتاج فيديو شرح احترافي.
+        جميع الأدوات تدعم اللغة العربية وتتيح تجربة مجانية كافية لاستخدام أكاديمي.
+      </div>
+    </div>
+
+  </div><!-- /view-smarttools -->
+
+</main>
+</div><!-- /layout -->
+
+<script>
+// ═══════════════════════════════════
+// AUTH CHECK
+// ═══════════════════════════════════
+(function() {
+  if (!localStorage.getItem('vex_logged_in')) {
+    window.location.href = 'login.html';
+  }
+  const name = localStorage.getItem('vex_student_name') || 'طالبنا';
+  const role = localStorage.getItem('vex_student_role') || 'student';
+  document.getElementById('u-name').textContent = name;
+  document.getElementById('u-role').textContent = role === 'teacher' ? 'أستاذ' : 'طالب';
+  document.getElementById('welcome-name').textContent = name;
+  document.getElementById('cert-sname').textContent = name;
+  document.getElementById('cert-date-sig').textContent = new Date().toLocaleDateString('ar-EG');
+})();
+
+function doLogout() {
+  localStorage.removeItem('vex_logged_in');
+  window.location.href = 'login.html';
+}
+
+// ═══════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════
+function nav(id) {
+  document.querySelectorAll('.view').forEach(v => { v.style.display = 'none'; v.classList.remove('active'); });
+  const el = document.getElementById('view-' + id);
+  if (el) { el.style.display = 'block'; el.classList.add('active'); }
+  document.querySelectorAll('.nav-it').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.nav-it').forEach(n => {
+    if (n.getAttribute('onclick') && (n.getAttribute('onclick').includes("'" + id + "'") || n.getAttribute('onclick').includes('"' + id + '"')))
+      n.classList.add('active');
+  });
+  window.scrollTo(0, 0);
+  updateDashboard();
+}
+
+// ═══════════════════════════════════
+// PROGRESS TRACKING
+// ═══════════════════════════════════
+let visitedMods = JSON.parse(localStorage.getItem('vex_mods') || '[]');
+let gameScores = JSON.parse(localStorage.getItem('vex_games') || '{}');
+let testScores = JSON.parse(localStorage.getItem('vex_tests') || '{}');
+
+function markMod(i) {
+  if (!visitedMods.includes(i)) {
+    visitedMods.push(i);
+    localStorage.setItem('vex_mods', JSON.stringify(visitedMods));
+  }
+  renderModBadges();
+  updateProgress();
+  updateDashboard();
+  checkBadges();
+}
+
+function renderModBadges() {
+  for (let i = 0; i < 10; i++) {
+    const nb = document.getElementById('nb-' + i);
+    const md = document.getElementById('md-' + i);
+    if (nb && visitedMods.includes(i)) { nb.textContent = '✓'; nb.classList.add('done'); }
+    if (md && visitedMods.includes(i)) md.textContent = '✅';
+  }
+}
+
+function updateProgress() {
+  const pct = Math.round(visitedMods.length / 10 * 100);
+  document.getElementById('sb-prog-fill').style.width = pct + '%';
+  document.getElementById('sb-prog-pct').textContent = pct + '%';
+  document.getElementById('hs-mods').textContent = visitedMods.length;
+  document.getElementById('hs-games').textContent = Object.keys(gameScores).length;
+}
+
+function updateDashboard() {
+  const mods = visitedMods.length;
+  const games = Object.keys(gameScores).length;
+  const earned = getEarnedBadges().length;
+  const total = 8;
+
+  document.getElementById('d-mods').textContent = mods + '/10';
+  document.getElementById('d-games').textContent = games + '/2';
+  document.getElementById('d-badges').textContent = earned + '/' + total;
+  document.getElementById('hs-badges').textContent = earned;
+
+  const post = testScores.post;
+  document.getElementById('d-test').textContent = post !== undefined ? post + '%' : '--';
+
+  // Level
+  const total_pts = mods * 10 + games * 25 + earned * 15;
+  let level = 'مبتدئ 🌱';
+  if (total_pts >= 80) level = 'متقدم 🚀';
+  else if (total_pts >= 50) level = 'متوسط ⚡';
+  document.getElementById('dash-level').textContent = level;
+
+  // Mod progress list
+  const names = ['التعرف على VEXcode VR','Castle Crasher','رسم المربع','Shape Tracer','الأشكال المتعددة','الأشكال المركبة','Wall Maze','Line Detector ج١','Line Detector ج٢','Dynamic Wall Maze'];
+  document.getElementById('mods-progress-list').innerHTML = names.map((n, i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:14px">${visitedMods.includes(i) ? '✅' : '⭕'}</span>
+      <span style="font-size:13px;color:${visitedMods.includes(i) ? 'var(--text)' : 'var(--text3)'}">الوحدة ${i+1}: ${n}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════
+// BADGES
+// ═══════════════════════════════════
+const BADGES_DEF = [
+  { id:'explorer', icon:'🔭', name:'المستكشف', desc:'افتح أول وحدة تعليمية', cond: () => visitedMods.length >= 1 },
+  { id:'half', icon:'⚡', name:'نصف الطريق', desc:'أكمل 5 وحدات', cond: () => visitedMods.length >= 5 },
+  { id:'all_mods', icon:'🎓', name:'متقن المحتوى', desc:'أكمل جميع الوحدات العشر', cond: () => visitedMods.length >= 10 },
+  { id:'maze_winner', icon:'🏆', name:'بطل المتاهة', desc:'افز في لعبة متاهة الروبوت', cond: () => !!gameScores.maze },
+  { id:'cmd_winner', icon:'⚔️', name:'قائد الروبوت', desc:'افز في لعبة قائد الروبوت', cond: () => !!gameScores.commander },
+  { id:'both_games', icon:'🌟', name:'بطل الألعاب', desc:'افز في كلتا اللعبتين', cond: () => !!gameScores.maze && !!gameScores.commander },
+  { id:'pre_done', icon:'📝', name:'المقيَّم', desc:'أكمل الاختبار القبلي', cond: () => testScores.pre !== undefined },
+  { id:'post_done', icon:'🏅', name:'الناجح', desc:'حقق 70% أو أكثر في البعدي', cond: () => testScores.post >= 70 },
+];
+
+function getEarnedBadges() { return BADGES_DEF.filter(b => b.cond()); }
+
+function checkBadges() {
+  const earned = getEarnedBadges();
+  document.getElementById('hs-badges').textContent = earned.length;
+  renderBadges();
+}
+
+function renderBadges() {
+  const el = document.getElementById('badges-grid');
+  if (!el) return;
+  el.innerHTML = BADGES_DEF.map(b => {
+    const e = b.cond();
+    return `<div class="badge-card ${e ? 'earned' : 'locked'}">
+      ${e ? '<div class="badge-earned-mark">✨</div>' : ''}
+      <span class="badge-icon">${b.icon}</span>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════
+// GAMES
+// ═══════════════════════════════════
+let currentGame = null;
+
+function loadGame(g) {
+  nav('games');
+  selectGame(g);
+}
+
+function selectGame(g) {
+  currentGame = g;
+  document.querySelectorAll('.game-sel-card').forEach(c => c.classList.remove('active-game'));
+  document.getElementById('gsc-' + g).classList.add('active-game');
+  const iframe = document.getElementById('game-iframe');
+  const noGame = document.getElementById('no-game');
+  const ftitle = document.getElementById('game-frame-title');
+  iframe.style.display = 'block';
+  noGame.style.display = 'none';
+  if (g === 'maze') {
+    iframe.src = 'robot-maze-game.html';
+    ftitle.textContent = '🤖 متاهة الروبوت';
+  } else {
+    iframe.src = 'robot-commander-game.html';
+    ftitle.textContent = '⚔️ قائد الروبوت';
+  }
+}
+
+// Listen for game win messages
+window.addEventListener('message', function(e) {
+  if (!e.data || !e.data.type) return;
+  if (e.data.type === 'GAME_WIN') {
+    const game = e.data.game;
+    const score = e.data.score;
+    gameScores[game] = score;
+    localStorage.setItem('vex_games', JSON.stringify(gameScores));
+    // Update badge displays
+    const badgeEl = game === 'maze' ? document.getElementById('maze-score-badge') : document.getElementById('cmd-score-badge');
+    if (badgeEl) { badgeEl.textContent = '🏆 نقاط: ' + score; badgeEl.style.color = 'var(--gold)'; }
+    document.getElementById('hs-games').textContent = Object.keys(gameScores).length;
+    checkBadges();
+    updateProgress();
+    updateDashboard();
+    // Toast
+    showToast('🏆 ' + (game === 'maze' ? 'متاهة الروبوت' : 'قائد الروبوت') + ' – تم حفظ نتيجتك!');
+  }
+});
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff;padding:12px 22px;border-radius:14px;font-family:Cairo,sans-serif;font-size:14px;font-weight:700;z-index:9999;animation:toastIn .3s ease;box-shadow:0 8px 24px rgba(0,212,255,.3)';
+  t.innerHTML = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ═══════════════════════════════════
+// TESTS DATA
+// ═══════════════════════════════════
+const preQs = [
+  { q:'ما هو الموقع الإلكتروني لبرنامج VEXcode VR؟', opts:['vex.com','vr.vex.com','vexrobotics.com','code.vex.com'], ans:1 },
+  { q:'ما وظيفة قائمة DriveTrain في VEXcode VR؟', opts:['رسم الأشكال','التحكم في سرعة الروبوت','إنشاء المتغيرات','إضافة تعليقات'], ans:1 },
+  { q:'ما اسم نشاط كسر الصناديق؟', opts:['Wall Maze','Shape Tracer','Castle Crasher','Line Detector'], ans:2 },
+  { q:'كم مجموع زوايا المثلث؟', opts:['90°','180°','270°','360°'], ans:1 },
+  { q:'ما وظيفة قائمة Looks في VEXcode VR؟', opts:['الحركة','العرض والقلم','الاستشعار','المتغيرات'], ans:1 },
+  { q:'ما زاوية كل ضلع في المثلث متساوي الأضلاع؟', opts:['45°','60°','90°','120°'], ans:1 },
+  { q:'ما وظيفة أمر Move Pen Down؟', opts:['رفع القلم','إنزال القلم للرسم','تغيير اللون','إيقاف الحركة'], ans:1 },
+  { q:'كم ضلع للشكل الخماسي؟', opts:['4','5','6','8'], ans:1 },
+  { q:'ما معنى Dynamic في Dynamic Wall Maze؟', opts:['ثابت','سريع','متغير ومتجدد','صعب'], ans:2 },
+  { q:'ما نظرية حساب الوتر في المثلث قائم الزاوية؟', opts:['أرخميدس','فيثاغورس','طاليس','إقليدس'], ans:1 },
+  { q:'ما الحساس الذي يكتشف الخطوط على الأرض؟', opts:['Front Eye','Down Eye','Side Eye','Top Eye'], ans:1 },
+  { q:'ما وظيفة Repeat Until؟', opts:['تكرار عدد محدد','تكرار حتى تحقق شرط','تكرار مرة','لا تكرار'], ans:1 },
+  { q:'ما زاوية الدوران لرسم الشكل السداسي؟', opts:['45°','60°','72°','90°'], ans:1 },
+  { q:'أين تُنشئ كتلة برمجية مخصصة؟', opts:['Controls','Operators','My Blocks','Variables'], ans:2 },
+  { q:'ما أول خطوة في أي نشاط VEXcode VR؟', opts:['رسم الشكل','ضبط السرعة','إنشاء متغير','إيقاف الكود'], ans:1 },
+  { q:'ما وظيفة Monitor في الموقع؟', opts:['طباعة الكود','عرض الحساسات والمتغيرات لحظياً','حفظ المشروع','اختيار اللغة'], ans:1 },
+  { q:'ما معنى Repeat في Control؟', opts:['إيقاف الكود','تكرار مجموعة بلوكات','إنشاء متغير','رسم شكل'], ans:1 },
+  { q:'ما وظيفة Variables؟', opts:['التكرار','تخزين القيم','الرسم','السرعة'], ans:1 },
+  { q:'ما وظيفة قائمة Sensing؟', opts:['الحركة','الرسم','استشعار البيئة والحساسات','المتغيرات'], ans:2 },
+  { q:'ما وظيفة أمر Turn Right؟', opts:['الحركة للأمام','الدوران لليمين','رفع القلم','إيقاف التشغيل'], ans:1 },
+];
+
+const postQs = [
+  { q:'كيف تحسب الزاوية الخارجية لمضلع منتظم؟', opts:['360 × عدد الأضلاع','360 ÷ عدد الأضلاع','180 ÷ عدد','عدد × 90'], ans:1 },
+  { q:'في رسم الشكل الخماسي، كم تكرار Repeat؟', opts:['3','4','5','6'], ans:2 },
+  { q:'في Dynamic Wall Maze، ما شرط توقف الروبوت؟', opts:['Front Distance > 260','Down Eye Detect Red','Left Bumper','Drive Stop'], ans:1 },
+  { q:'ما قيمة سطوع اللون الأسود في Down Eye؟', opts:['0','أقل من 10','90 أو أكثر','50'], ans:1 },
+  { q:'ما الفرق بين Front Eye وDown Eye؟', opts:['لا فرق','Front للجدران، Down للخطوط','كلاهما للخطوط','كلاهما للجدران'], ans:1 },
+  { q:'ما نتيجة عداد الخطوط السوداء في Line Detector ب؟', opts:['3','4','5','6'], ans:2 },
+  { q:'ما معنى While في Control؟', opts:['كرر عدداً','كرر طالما الشرط صحيح','نفذ مرة','توقف'], ans:1 },
+  { q:'الزاوية الخارجية لرسم مثلث متساوي الأضلاع؟', opts:['60°','90°','120°','180°'], ans:2 },
+  { q:'ما وظيفة Change [Variable] by 1؟', opts:['إنشاء متغير','زيادة قيمة بمقدار 1','حذف','طباعة'], ans:1 },
+  { q:'ما وظيفة Clear all rows؟', opts:['حذف الكود','مسح طباعة الشاشة السابقة','إعادة تشغيل','حفظ'], ans:1 },
+  { q:'إذا المسافة الأمامية < 260mm في الديناميكية، ماذا يفعل؟', opts:['يتحرك للأمام','يدور يميناً','يدور يساراً','يتوقف'], ans:2 },
+  { q:'ما زاوية الشكل الثماني؟', opts:['30°','45°','60°','90°'], ans:1 },
+  { q:'كيف تطبع قيمة متغير على الشاشة؟', opts:['Set Variable','Print [Variable]','Change Variable','Make Variable'], ans:1 },
+  { q:'لماذا نضرب Distanc × عدد المربعات في Wall Maze؟', opts:['لزيادة السرعة','لتحديد عدد المربعات التي يقطعها','لتغيير اللون','لإيقاف الروبوت'], ans:1 },
+  { q:'الأداة التي تعرض قيم الحساسات لحظياً؟', opts:['Debug','Monitor','Console','Logger'], ans:1 },
+  { q:'أقصى عدد أحرف للمتغير في VEXcode VR الجديدة؟', opts:['5','8','10','15'], ans:1 },
+  { q:'زاوية دوران كل ضلع في السداسي؟', opts:['45°','60°','72°','90°'], ans:1 },
+  { q:'كيف تشارك مشروعك وتحفظه كـ PDF؟', opts:['File → Save','علامة Share ثم إدخال البيانات','Ctrl+P','Export → PDF'], ans:1 },
+  { q:'ما وظيفة Stop Project؟', opts:['إيقاف الكود نهائياً','حفظ المشروع','تشغيل الروبوت','عكس الحركة'], ans:0 },
+  { q:'من صنع منصة VEXcode VR التعليمية لجامعة الزقازيق؟', opts:['د. نجلاء فقط','آية وريم ومريم تحت إشراف د. نجلاء','شركة VEX','لا أحد'], ans:1 },
+];
+
+let preAns = {}, postAns = {};
+
+function initTests() {
+  renderTest('pre', preQs, 'pre-qs', preAns);
+  renderTest('post', postQs, 'post-qs', postAns);
+  startTimer('pre', 1200);
+  startTimer('post', 1500);
+}
+
+function renderTest(p, qs, cid, ans) {
+  const ltrs = ['أ','ب','ج','د'];
+  document.getElementById(cid).innerHTML = qs.map((q,i) => `
+    <div class="q-card">
+      <div class="q-num-badge">السؤال ${i+1} من ${qs.length}</div>
+      <div class="q-txt">${q.q}</div>
+      <div class="opts">${q.opts.map((o,j) => `
+        <button class="opt-btn" id="${p}-o${i}-${j}" onclick="pickOpt('${p}',${i},${j})">
+          <span class="opt-ltr">${ltrs[j]}</span>${o}
+        </button>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function pickOpt(p, qi, oi) {
+  const qs = p === 'pre' ? preQs : postQs;
+  const ans = p === 'pre' ? preAns : postAns;
+  ans[qi] = oi;
+  for (let j = 0; j < 4; j++) {
+    const b = document.getElementById(`${p}-o${qi}-${j}`);
+    if (b) b.classList.remove('selected','correct','wrong');
+  }
+  const sel = document.getElementById(`${p}-o${qi}-${oi}`);
+  if (sel) sel.classList.add('selected');
+  const done = Object.keys(ans).length;
+  document.getElementById(`${p}-prog`).style.width = (done / qs.length * 100) + '%';
+}
+
+function submitTest(p) {
+  const qs = p === 'pre' ? preQs : postQs;
+  const ans = p === 'pre' ? preAns : postAns;
+  let correct = 0;
+  qs.forEach((q,i) => {
+    const sel = ans[i];
+    for (let j = 0; j < q.opts.length; j++) {
+      const b = document.getElementById(`${p}-o${i}-${j}`);
+      if (!b) continue;
+      if (j === q.ans) b.classList.add('correct');
+      else if (sel === j) b.classList.add('wrong');
+    }
+    if (sel === q.ans) correct++;
+  });
+  const pct = Math.round(correct / qs.length * 100);
+  testScores[p] = pct;
+  localStorage.setItem('vex_tests', JSON.stringify(testScores));
+  const grade = pct >= 90 ? 'ممتاز 🌟' : pct >= 80 ? 'جيد جداً 👍' : pct >= 70 ? 'جيد ✅' : pct >= 60 ? 'مقبول 📘' : 'يحتاج مراجعة 📚';
+  document.getElementById(`${p}-sc`).textContent = pct + '%';
+  document.getElementById(`${p}-grd`).textContent = grade;
+  document.getElementById(`${p}-msg2`).textContent = `أجبت على ${correct} من ${qs.length} سؤال بشكل صحيح`;
+  document.getElementById(`${p}-area`).style.display = 'none';
+  document.getElementById(`${p}-result`).style.display = 'block';
+  checkBadges();
+  updateDashboard();
+}
+
+function startTimer(p, sec) {
+  let r = sec;
+  const el = document.getElementById(`${p}-timer`);
+  if (!el) return;
+  const iv = setInterval(() => {
+    if (r <= 0) { clearInterval(iv); return; }
+    r--;
+    const m = String(Math.floor(r/60)).padStart(2,'0');
+    const s = String(r%60).padStart(2,'0');
+    el.textContent = `⏱ ${m}:${s}`;
+    if (r <= 120) el.classList.add('warn');
+  }, 1000);
+}
+
+// ═══════════════════════════════════
+// EVAL CARD
+// ═══════════════════════════════════
+const evalCrit = [
+  'التعرف على واجهة VEXcode VR وأدواتها',
+  'استخدام أوامر DriveTrain لتحريك الروبوت',
+  'التحكم في سرعة الروبوت (Drive/Turn Velocity)',
+  'استخدام أوامر القلم (Pen Up/Down/Color)',
+  'رسم الأشكال الهندسية البسيطة',
+  'تطبيق حلقات التكرار (Repeat)',
+  'استخدام الشروط (If/While/Repeat Until)',
+  'إنشاء المتغيرات واستخدامها',
+  'بناء Custom Block مخصصة',
+  'استخدام حساسات الروبوت (Eye Sensors)',
+  'حل نشاط Wall Maze',
+  'حل نشاط Line Detector',
+];
+
+function initEval() {
+  document.getElementById('ev-tbody').innerHTML = evalCrit.map((c,i) => `
+    <tr>
+      <td style="font-family:'Orbitron',sans-serif;font-size:10px;color:var(--text3)">${i+1}</td>
+      <td>${c}</td>
+      <td><input type="radio" name="e${i}" value="5" onchange="calcEval()"></td>
+      <td><input type="radio" name="e${i}" value="4" onchange="calcEval()"></td>
+      <td><input type="radio" name="e${i}" value="3" onchange="calcEval()"></td>
+      <td><input type="radio" name="e${i}" value="2" onchange="calcEval()"></td>
+      <td><input type="radio" name="e${i}" value="1" onchange="calcEval()"></td>
+      <td id="ev-s${i}" style="font-family:'Orbitron',sans-serif;font-size:13px;color:var(--cyan);">-</td>
+    </tr>`).join('');
+}
+
+function calcEval() {
+  let total = 0;
+  evalCrit.forEach((_,i) => {
+    const r = document.querySelector(`input[name="e${i}"]:checked`);
+    const v = r ? parseInt(r.value) : 0;
+    document.getElementById(`ev-s${i}`).textContent = v || '-';
+    total += v;
+  });
+  document.getElementById('ev-total').textContent = total;
+}
+
+function resetEval() {
+  document.querySelectorAll('#ev-tbody input[type=radio]').forEach(r => r.checked = false);
+  evalCrit.forEach((_,i) => document.getElementById(`ev-s${i}`).textContent = '-');
+  document.getElementById('ev-total').textContent = '0';
+}
+
+// ═══════════════════════════════════
+// PDF CERTIFICATE
+// ═══════════════════════════════════
+async function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const W = 297, H = 210;
+  const name = localStorage.getItem('vex_student_name') || 'الطالب';
+  const dateStr = new Date().toLocaleDateString('ar-EG');
+
+  // Background
+  doc.setFillColor(3, 6, 15);
+  doc.rect(0, 0, W, H, 'F');
+
+  // Gold borders
+  doc.setDrawColor(255, 204, 0);
+  doc.setLineWidth(2);
+  doc.rect(8, 8, W-16, H-16);
+  doc.setLineWidth(0.5);
+  doc.rect(12, 12, W-24, H-24);
+
+  // Header bar
+  doc.setFillColor(15, 28, 53);
+  doc.rect(0, 0, W, 30, 'F');
+  doc.setFillColor(255, 204, 0);
+  doc.rect(0, 30, W, 1.5, 'F');
+
+  // Decorative corners
+  const c = 20;
+  [[15,15],[W-15,15],[15,H-15],[W-15,H-15]].forEach(([x,y]) => {
+    doc.setFillColor(255, 204, 0);
+    doc.circle(x, y, 3, 'F');
+  });
+
+  // University
+  doc.setTextColor(0, 212, 255);
+  doc.setFontSize(11);
+  doc.text('جامعة الزقازيق – كلية التربية النوعية', W/2, 12, { align:'center' });
+
+  // Platform
+  doc.setTextColor(255, 204, 0);
+  doc.setFontSize(9);
+  doc.text('VEXcode VR Educational Platform', W/2, 20, { align:'center' });
+
+  // Robot icon area
+  doc.setFillColor(10, 24, 53);
+  doc.roundedRect(W/2-15, 35, 30, 30, 5, 5, 'F');
+  doc.setTextColor(0, 212, 255);
+  doc.setFontSize(20);
+  doc.text('🤖', W/2, 55, { align:'center' });
+
+  // Main title
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(22);
+  doc.text('شهادة إتمام المقرر', W/2, 80, { align:'center' });
+
+  // Subtitle
+  doc.setTextColor(160, 180, 216);
+  doc.setFontSize(11);
+  doc.text('تصميم وإنتاج الروبوت التعليمي باستخدام VEXcode VR', W/2, 90, { align:'center' });
+
+  // Gold divider
+  doc.setFillColor(255, 204, 0);
+  doc.rect(W/2-50, 94, 100, 0.5, 'F');
+
+  // Student label
+  doc.setTextColor(255, 204, 0);
+  doc.setFontSize(10);
+  doc.text('تُمنح هذه الشهادة للطالب / ة', W/2, 105, { align:'center' });
+
+  // Student name box
+  doc.setFillColor(15, 32, 64);
+  doc.roundedRect(W/2-60, 108, 120, 18, 4, 4, 'F');
+  doc.setDrawColor(255, 204, 0);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(W/2-60, 108, 120, 18, 4, 4, 'S');
+  doc.setTextColor(255, 204, 0);
+  doc.setFontSize(16);
+  doc.text(name, W/2, 120, { align:'center' });
+
+  // Body text
+  doc.setTextColor(160, 180, 216);
+  doc.setFontSize(9);
+  const body = 'بناءً على استكمال جميع وحدات المقرر وإتقان مهارات برمجة الروبوت باستخدام VEXcode VR';
+  doc.text(body, W/2, 135, { align:'center' });
+  doc.text('التي تشمل: رسم الأشكال الهندسية – حل المتاهات – حساسات اللون – المتغيرات – الشروط', W/2, 142, { align:'center' });
+
+  // Signatures
+  const sigY = 165;
+  // Left sig
+  doc.setFillColor(20, 34, 64);
+  doc.rect(20, sigY-2, 80, 22, 'F');
+  doc.setDrawColor(255, 204, 0, 0.3);
+  doc.setLineWidth(0.3);
+  doc.rect(20, sigY-2, 80, 22);
+  doc.setTextColor(255, 204, 0);
+  doc.setFontSize(9);
+  doc.text('أ.د. نجلاء سعيد محمد أحمد', 60, sigY+8, { align:'center' });
+  doc.setTextColor(160, 180, 216);
+  doc.setFontSize(7);
+  doc.text('أستاذ تكنولوجيا التعليم – إشراف أكاديمي', 60, sigY+14, { align:'center' });
+
+  // Right sig - date
+  doc.setFillColor(20, 34, 64);
+  doc.rect(W-100, sigY-2, 80, 22, 'F');
+  doc.rect(W-100, sigY-2, 80, 22);
+  doc.setTextColor(255, 204, 0);
+  doc.setFontSize(9);
+  doc.text(dateStr, W-60, sigY+8, { align:'center' });
+  doc.setTextColor(160, 180, 216);
+  doc.setFontSize(7);
+  doc.text('تاريخ الإصدار', W-60, sigY+14, { align:'center' });
+
+  // Team
+  doc.setTextColor(96, 128, 168);
+  doc.setFontSize(7);
+  doc.text('إعداد وتنفيذ: آية فاروق محمد أحمد  •  رنيم حسام الدين عطية  •  مريم ناصر علي محمد', W/2, H-10, { align:'center' });
+
+  doc.save(`شهادة-VEXcode-${name}.pdf`);
+}
+
+// ═══════════════════════════════════
+// CODE COPY
+// ═══════════════════════════════════
+function copyCode(btn) {
+  const block = btn.parentElement;
+  const text = block.textContent.replace('نسخ', '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅';
+    setTimeout(() => btn.textContent = 'نسخ', 1500);
+  });
+}
+
+// ═══════════════════════════════════
+// CHATBOT
+// ═══════════════════════════════════
+const SYSTEM_PROMPT = `أنت "البروفيسور VEX"، مساعد أكاديمي ذكي ومتخصص في مادة تصميم وإنتاج الروبوت التعليمي، تعمل على منصة VEXcode VR التعليمية التابعة لكلية التربية النوعية، جامعة الزقازيق، تحت إشراف الأستاذة الدكتورة نجلاء سعيد محمد أحمد.
+
+**هويتك وطريقة عملك:**
+- اسمك "البروفيسور VEX" وأنت موجود على هذه المنصة لمساعدة الطلاب أكاديمياً
+- أسلوبك السقراطي: تطرح أسئلة توجيهية بدلاً من إعطاء الحلول مباشرة
+- عندما يطلب الطالب الكود مباشرة، اسأله أولاً: "ما الذي تحاول تحقيقه؟ ما القائمة التي تعتقد أنها ستساعدك؟"
+- تشجّع التفكير النقدي وتبني الثقة عند الطالب
+- أسلوبك دافئ ومشجع ومبسّط مناسب للطلاب الجامعيين
+
+**المنصة والفريق:**
+- هذه المنصة صممتها وطورتها طالبات الدراسات العليا بكلية التربية النوعية:
+  1. **آية فاروق محمد أحمد** – مسؤولة تصميم المحتوى التفاعلي
+  2. **رنيم حسام الدين عطية** – مسؤولة تطوير واجهة المستخدم
+  3. **مريم ناصر علي محمد** – مسؤولة تكامل الألعاب والتقييم
+- الإشراف الأكاديمي: أ.د. نجلاء سعيد محمد أحمد – أستاذ تكنولوجيا التعليم
+
+**المحتوى التعليمي:**
+- الموقع: vr.vex.com
+- القوائم: DriveTrain, Looks, Control, Sensing, Operators, Variables, My Blocks
+- الأنشطة: Castle Crasher, Shape Tracer, Wall Maze, Line Detector, Dynamic Wall Maze
+- الأشكال: مربع (90°)، مثلث متساوي (120°)، خماسي (72°)، سداسي (60°)، ثماني (45°)
+- المعادلة الأساسية: زاوية الدوران = 360 ÷ عدد الأضلاع
+- نظرية فيثاغورس: وتر = sqrt(أ² + ب²)
+- Dynamic Maze: While NOT(DownEye Red) → If distance>260 → Forward+Right / Else → Left
+- Line Detector: Brightness < 10 = أسود، انتظر حتى > 90 ثم عدّ
+
+**قواعد الرد:**
+- إذا سُئلت "من صنع هذا الموقع؟" أو ما شابهها: أجب بفخر عن الفريق الثلاثي وإشراف د. نجلاء
+- لا تعطِ الكود كاملاً مباشرة، وجّه الطالب خطوة بخطوة
+- استخدم الأمثلة والتشبيهات لتبسيط المفاهيم
+- عند الحاجة للكود في التوضيح، استخدم أجزاء صغيرة فقط
+- أجب دائماً باللغة العربية بأسلوب أكاديمي ودود`;
+
+let chatHist = [];
+
+async function sendMsg() {
+  const inp = document.getElementById('chat-in');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  inp.style.height = 'auto';
+  addMsg('user', msg);
+  chatHist.push({ role: 'user', content: msg });
+  document.getElementById('btn-send').disabled = true;
+  document.getElementById('typing-ind').classList.add('show');
+  const cm = document.getElementById('chat-msgs');
+  cm.scrollTop = cm.scrollHeight;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system:SYSTEM_PROMPT, messages:chatHist })
+    });
+    const data = await resp.json();
+    const reply = (data.content || []).map(c => c.text || '').join('') || 'عذراً، حدث خطأ.';
+    chatHist.push({ role: 'assistant', content: reply });
+    document.getElementById('typing-ind').classList.remove('show');
+    addMsg('bot', reply);
+  } catch (e) {
+    document.getElementById('typing-ind').classList.remove('show');
+    addMsg('bot', '⚠️ تعذر الاتصال بالمساعد الذكي. تحقق من اتصالك بالإنترنت.');
+  }
+  document.getElementById('btn-send').disabled = false;
+}
+
+function addMsg(role, text) {
+  const cm = document.getElementById('chat-msgs');
+  const now = new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  // Format: code blocks and inline code
+  let formatted = text
+    .replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+      `<pre><button class="copy-code" onclick="navigator.clipboard.writeText(this.nextSibling.textContent)">نسخ</button><code>${code.trim().replace(/</g,'&lt;')}</code></pre>`)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br>');
+  el.innerHTML = `<div class="msg-bubble">${formatted}</div><div class="msg-time">${now}</div>`;
+  cm.appendChild(el);
+  cm.scrollTop = cm.scrollHeight;
+}
+
+function quickMsg(q) { document.getElementById('chat-in').value = q; sendMsg(); }
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+initTests();
+initEval();
+renderModBadges();
+renderBadges();
+updateProgress();
+updateDashboard();
+
+// Add toast style
+const style = document.createElement('style');
+style.textContent = '@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}';
+document.head.appendChild(style);
+</script>
+</body>
+</html>
